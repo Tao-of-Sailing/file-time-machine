@@ -1,0 +1,33 @@
+{
+  "file-time-machine": {
+    "enabled": true,
+    "SessionStart": [
+      {
+        "type": "command",
+        "command": "\"/Applications/文件时光机.app/Contents/MacOS/ftm-review\" --hook --antigravity",
+        "timeout": 45
+      }
+    ],
+    "PreInvocation": [
+      {
+        "type": "command",
+        "command": "\"/Applications/文件时光机.app/Contents/MacOS/ftm-review\" --hook --antigravity",
+        "timeout": 45
+      }
+    ],
+    "PostInvocation": [
+      {
+        "type": "command",
+        "command": "\"/Applications/文件时光机.app/Contents/MacOS/ftm-review\" --hook --antigravity",
+        "timeout": 45
+      }
+    ],
+    "Stop": [
+      {
+        "type": "command",
+        "command": "\"/Applications/文件时光机.app/Contents/MacOS/ftm-review\" --hook --antigravity",
+        "timeout": 45
+      }
+    ]
+  }
+}

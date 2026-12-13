@@ -1,0 +1,1331 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>文件时光机</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --page: light-dark(#fff, #1b1c1e);
+    --ink: light-dark(#1c242e, #f0f1f2);
+    --muted: light-dark(#667485, #aeb6c0);
+    --line: light-dark(#e3e9ef, #35393e);
+    --edge: light-dark(#dce3eb, #3b4046);
+    --spine: light-dark(#d4dde8, #414953);
+    --wash: light-dark(#eff1f3, #282a2c);
+    --field: light-dark(#f6f7f8, #282a2c);
+    --file: light-dark(#fff, #393c40);
+    --blue: light-dark(#146aca, #8abcff);
+    --row: light-dark(#f4f8fe, #1b2b39);
+    --column: light-dark(#ecf5ff, #1e3144);
+    --cross: light-dark(#eaf4ff, #25425e);
+    --inverse: light-dark(white, #0c2134);
+    --green: light-dark(#008260, #54cfab);
+    --amber: light-dark(#b9570c, #ffae50);
+    --red: light-dark(#c8443c, #ff7e75);
+    --warning: light-dark(#935500, #f3be70);
+    font: 14px/1.5 -apple-system, BlinkMacSystemFont, "PingFang SC", system-ui, sans-serif;
+    color: var(--ink); background: var(--page);
+    font-variant-numeric: tabular-nums;
+  }
+  :root[data-theme=light] { color-scheme: light; }
+  :root[data-theme=dark] { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body, p, h1, h2, ol, ul { margin: 0; padding: 0; }
+  ol, ul { list-style: none; }
+  body { display: flex; flex-direction: column; min-height: 100vh; }
+  main, footer { width: 100%; max-width: 840px; margin-inline: auto;
+    padding-inline: clamp(14px, 5.35vw, 52px); overflow-wrap: anywhere; }
+  main { flex: 1; padding-block: clamp(22px, 5.8vw, 42px) 26px; }
+  button, input, select { font: inherit; color: inherit; min-width: 0; }
+  button { border: 0; background: transparent; padding: 0; cursor: pointer; border-radius: 6px; overflow-wrap: anywhere; }
+  button:disabled, button[aria-busy=true] { opacity: .55; cursor: default; }
+  button:active:not(:disabled) { opacity: .65; }
+  :focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+  svg { display: block; width: 1.2em; height: 1.2em; flex: none; fill: none; stroke: currentColor;
+    stroke-width: 1.65; stroke-linecap: round; stroke-linejoin: round; }
+  .sprite { position: absolute; width: 0; height: 0; }
+  header, .actions, .control, .title, .meta, .changes, .file, #copy-prompt, summary, #views,
+  #views button, .day, .review, .map-heading, .legend, .legend span, .event, .map-open, .selected-path {
+    display: flex; align-items: center; }
+  header { gap: 12px; justify-content: space-between; }
+  h1 { font-size: clamp(23px, 5.6vw, 30px); line-height: 34px; letter-spacing: .015em; font-weight: 650; }
+  .actions { flex: none; color: var(--muted); margin-right: -8px; }
+  .actions button, .disclose, .map-heading button { display: grid; place-items: center; width: 34px; height: 32px; }
+  .actions svg { width: 19px; height: 19px; }
+  .actions button:hover, .disclose:hover, .map-heading button:enabled:hover { background: var(--field); color: var(--ink); }
+  #refresh { position: relative; margin-left: 16px; }
+  @media (prefers-reduced-motion: no-preference) {
+    #refresh[aria-busy=true] svg { animation: rotate 1s linear infinite; }
+    @keyframes rotate { to { transform: rotate(360deg); } }
+  }
+  :root[data-rechecking] main > :not(header, #message),
+  :root[data-rechecking] header :is(h1, #pause, #stop-recording) { visibility: hidden; }
+  #stop-recording:not([hidden]) + #refresh::before { content: ""; position: absolute; left: -8px; height: 16px; border-left: 1px solid var(--line); }
+  #pause[aria-pressed=true] .pause-mark, #pause[aria-pressed=false] .play-mark { display: none; }
+  #recording, .choices { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px; }
+  #recording { margin-top: 10px; color: var(--muted); font-size: 13px; }
+  .switch { display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 5px 13px;
+    font-size: 14px; font-weight: 500; border: 1px solid var(--edge); border-radius: 18px; color: var(--ink); }
+  .switch svg { width: 14px; height: 14px; fill: currentColor; stroke: none; }
+  .switch:hover { background: var(--wash); }
+  #start-recording { color: light-dark(white, #181818); background: var(--ink); border-color: transparent; }
+  #start-recording:hover { opacity: .86; }
+  #stop-confirm { margin-top: 12px; padding: 14px 16px; border-radius: 12px; background: var(--wash); font-size: 14px; }
+  .choices { justify-content: flex-end; margin-top: 12px; gap: 8px; }
+  #confirm-stop { color: light-dark(#ad2420, #ff938f); }
+  #confirm-stop:hover, #cancel-stop:hover { background: var(--file); }
+  #state::before { content: ""; display: inline-block; vertical-align: .08em; width: 8px; height: 8px;
+    border-radius: 50%; margin: 0 10px 0 2px; background: light-dark(#969696,#929292); }
+  #state[data-mode=active]::before { background: var(--green); box-shadow: 0 0 0 4px color-mix(in srgb, var(--green) 8%, transparent); }
+  #state[data-mode=pending]::before { background: var(--amber); }
+  #waiting, #browse-history { margin: 14px 0 0; }
+  #waiting p span { display: inline-block; max-width: 100%; }
+  #waiting p + p { margin-top: 8px; }
+  #onboarding { margin-top: 12px; }
+  #onboarding details { border: 0; padding: 0; margin-top: 8px; }
+  #onboarding summary:hover { color: var(--ink); }
+  #copy-prompt { width: 100%; gap: 10px; margin: 14px 0 8px; padding: 10px 13px; border: 1px solid var(--edge);
+    border-radius: 10px; text-align: left; font-weight: 500; }
+  #copy-prompt:hover { background: var(--wash); }
+  #copy-prompt svg:first-child, .source:hover, .title:not(:disabled):hover strong, .view { color: var(--blue); }
+  #prompt-text { flex: 1; user-select: text; }
+  #hint, #waiting, #copy-status, #warning, #message, #empty, details { color: var(--muted); font-size: 14px; }
+  #copy-status, #warning, #message, #empty { margin-top: 10px; }
+  #warning[data-error=true], #message[data-error=true], .flag { color: var(--warning); }
+  #message[data-error=true] { position: sticky; top: 8px; z-index: 2; padding: 10px 12px; background: var(--page);
+    border: 1px solid var(--edge); box-shadow: 0 3px 12px #18243515; border-radius: 10px; }
+  #views { background: var(--wash); border-radius: 11px; padding: 3px; margin-top: 22px; }
+  #views button { flex: 1; gap: 8px; justify-content: center; min-height: 33px; font-weight: 560; color: var(--muted); border-radius: 9px; }
+  #views button:hover { color: var(--ink); }
+  #views button[aria-pressed=true] { color: var(--ink); background: var(--file); box-shadow: 0 1px 3px #17293822, 0 0 0 1px #162d4508; }
+  #views button[aria-pressed=true] svg { color: var(--blue); }
+  #filters { display: grid; grid-template-columns: minmax(132px, 24%) minmax(138px, 28%) minmax(0, 1fr); gap: 8px; margin-top: 14px; }
+  #tool-filter { padding-left: 12px; }
+  @media (max-width: 570px) {
+    #filters { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+    #filters .control:last-child { grid-column: 1 / -1; }
+  }
+  .control { position: relative; border-radius: 10px; }
+  .control > svg { position: absolute; left: 12px; pointer-events: none; color: var(--muted); }
+  .control > svg:first-child { color: var(--blue); }
+  .control > .down { left: auto; right: 11px; color: var(--ink); width: 14px; }
+  select, input { appearance: none; border-radius: inherit; width: 100%; height: 39px; padding: 0 10px 0 38px;
+    border: 1px solid transparent; background: var(--field); font-size: 14px; text-overflow: ellipsis; }
+  select { border-color: var(--edge); background: var(--page); cursor: pointer; padding-right: 30px; }
+  select:hover, input:hover, #copy-prompt:hover { border-color: var(--muted); }
+  input::placeholder { color: var(--muted); opacity: 1; }
+  ol > li { --gutter: 45px; }
+  .day, .map-heading { min-height: 25px; gap: 9px; font-size: 17px; font-weight: 600; margin: 25px 0 0; }
+  li:not([data-day]) .day { display: none; }
+  .day small, .map-heading small, .selected-path small, .range { font-size: 13px; font-weight: 400; color: var(--muted); }
+  .entry { position: relative; padding: 18px 0; }
+  ol > li:not(:last-child):not(:has(+ [data-day])) .entry::after { content: ""; position: absolute;
+    top: 52px; bottom: -14px; left: 15px; width: 1px; background: var(--spine); pointer-events: none; }
+  ol > li:not(:last-child):not(:has(+ [data-day])) .entry::before { content: ""; position: absolute;
+    left: var(--gutter); right: 0; bottom: 0; border-bottom: 1px solid var(--line); }
+  li:has(+ [data-day]) .entry { padding-bottom: 0; }
+  .title { gap: 10px; align-items: flex-start; width: 100%; text-align: left; }
+  .entry:has(.disclose) .title { width: calc(100% - 24px); }
+  .number, time { flex: none; white-space: nowrap; color: var(--muted); font-size: 13px; line-height: 30px; }
+  .number { display: grid; place-items: center; border-radius: 50%; min-width: 30px; height: 30px;
+    margin-right: calc(var(--gutter) - 40px); font-weight: 600; box-shadow: inset 0 0 0 1px var(--spine); }
+  .entry[data-open=true] .number { color: var(--inverse); background: var(--blue); box-shadow: none; }
+  strong { text-wrap: balance; flex: 1; min-width: 0; font-size: 16px; font-weight: 600; line-height: 1.45; padding-top: 3px; }
+  .disclose { position: absolute; top: 17px; right: -7px; width: 30px; color: var(--muted); }
+  .disclose svg { width: 14px; }
+  .disclose[aria-expanded=true] svg { transform: rotate(180deg); }
+  .meta, .note, .entry ul, .review { margin-left: var(--gutter); }
+  .meta, .changes { flex-wrap: wrap; font-size: 12.5px; gap: 2px 11px; color: var(--muted); }
+  .meta { margin-top: 2px; }
+  .source, .changes { line-height: 24px; text-align: left; }
+  .changes::before { content: ""; height: 10px; width: 1px; background: var(--spine); }
+  .changes span { white-space: nowrap; }
+  .changes:hover span, .show-note:hover, .show-note[aria-expanded=true] { text-decoration: underline; text-underline-offset: 3px; }
+  .show-note, .rename { color: var(--muted); }
+  .rename:hover { color: var(--blue); text-decoration: underline; }
+  #name-dialog { width: min(390px, calc(100% - 28px)); padding: 20px; border-radius: 16px;
+    color: var(--ink); border: 1px solid var(--edge); background: var(--page); box-shadow: 0 8px 28px #1112; }
+  #name-dialog::backdrop { background: #141b2433; }
+  #name-dialog label { font-size: 16px; font-weight: 600; }
+  #name-dialog input { padding: 0 10px; margin: 15px 0 7px; border-radius: 8px; }
+  #name-dialog p { color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
+  #name-dialog #name-error { color: var(--warning); }
+  #name-dialog div { display: flex; justify-content: end; gap: 12px; margin-top: 20px; }
+  #name-default { margin-right: auto; color: var(--blue); }
+  #name-save { background: var(--ink); color: var(--page); padding: 6px 15px; border-radius: 16px; }
+  .entry[data-open=false] .show-note { display: none; }
+  .新增 { color: var(--green); }
+  .修改 { color: var(--amber); }
+  .删除 { color: var(--red); }
+  .note { white-space: pre-wrap; color: var(--muted); font-size: 13px; margin-top: 7px; }
+  .flag { font-size: inherit; }
+  .entry ul { margin-top: 13px; border-radius: 11px; border: 1px solid var(--edge); overflow: hidden; }
+  .entry ul[hidden] + .review { display: none; }
+  .entry ul li + li { border-top: 1px solid var(--line); }
+  .file, details li { gap: 8px; padding: 8px 11px; min-height: 44px; width: 100%; text-align: left; border-radius: 0; }
+  .file:focus-visible { outline-offset: -3px; }
+  .file[aria-current=true], .file:hover { background: var(--row); color: var(--blue); }
+  .file > svg, .parent { color: var(--muted); }
+  .file[aria-current=true] svg:first-child { color: var(--blue); }
+  .file > span { flex: none; font-size: 13px; }
+  .file code { flex: 1; min-width: 0; }
+  .file small, .map-limit { display: block; margin: 3px 0 0; font: 12px/1.55 var(--font, system-ui); color: var(--warning); }
+  code { font: inherit; white-space: pre-wrap; }
+  .review { gap: 6px; color: var(--blue); min-height: 28px; font-weight: 550; margin-top: 10px; }
+  .review:hover { text-decoration: underline; text-underline-offset: 3px; }
+  .view { max-width: 14px; }
+  .map-heading { gap: 5px; flex-wrap: wrap; margin-bottom: 13px; }
+  .map-heading small { margin-right: auto; }
+  .map-heading button { width: 26px; flex: none; }
+  .map-heading button:first-of-type { transform: rotate(90deg); }
+  .map-heading button:last-of-type { transform: rotate(-90deg); }
+  .matrix { overflow: auto; max-height: max(310px, 43vh); border: 1px solid var(--edge); border-radius: 13px; padding: 5px 7px 10px; }
+  .matrix table { border-spacing: 0; width: 100%; table-layout: fixed; }
+  .matrix td, .matrix th { padding: 0; font-weight: inherit; }
+  .matrix thead { position: sticky; top: -5px; z-index: 1; background: var(--page); color: var(--muted); }
+  .matrix th { text-align: left; }
+  .matrix thead th { font-weight: 600; height: 36px; border-bottom: 1px solid var(--line); }
+  .matrix thead th:first-child { padding-left: 8px; font-size: 13px; }
+  .matrix thead th:not(:first-child) { width: 12.3%; text-align: center; }
+  .matrix thead th[data-col] { border-radius: 8px 8px 0 0; box-shadow: inset 0 -2px var(--blue); color: var(--blue); }
+  .matrix button { width: 100%; height: 44px; display: flex; align-items: center; border-radius: 8px; scroll-margin-top: 38px; }
+  .matrix button:hover { background: var(--row); }
+  .matrix button:focus-visible { outline-offset: -4px; }
+  .map-name { text-align: left; gap: 7px; padding: 0 8px; }
+  .map-name svg { color: var(--muted); }
+  .map-name span, .event span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .map-name .duplicate { display: flex; flex-direction: column-reverse; line-height: 1.3; }
+  .map-name .parent { font-size: 11px; font-weight: 400; }
+  tr[data-selected] { background: var(--row); }
+  tr[data-selected] th, tr[data-selected] svg { color: var(--blue); font-weight: 600; border-radius: 8px 0 0 8px; }
+  .matrix [data-col], .event[aria-current=true] { background: var(--column); }
+  .cell { justify-content: center; }
+  .cell[aria-pressed=true] { background: var(--cross); box-shadow: inset 0 0 0 1.5px var(--blue); }
+  .mark { flex: none; display: inline-block; text-align: center; font-size: 12px; color: var(--muted); }
+  .mark.新增, .mark.修改 { width: 9px; height: 9px; border-radius: 50%; background: var(--green); }
+  .mark.修改 { width: 8px; height: 8px; border-radius: 2px; background: var(--amber); transform: rotate(45deg); }
+  .mark.删除 { width: 11px; height: 3px; background: var(--red); border-radius: 2px; }
+  .mark.未变 { width: 8px; height: 1.4px; background: var(--muted); }
+  .mark.未记录 { width: 2px; height: 2px; background: var(--muted); border-radius: 50%; }
+  .cell .mark:is(.未变, .未记录) { opacity: .56; }
+  .legend { margin: 14px 3px 23px; gap: 8px 15px; flex-wrap: wrap; font-size: 12.5px; color: var(--muted); }
+  .legend span { gap: 6px; }
+  .selected-path { gap: 8px; border-top: 1px solid var(--line); padding: 20px 0 15px; font-size: 16px; }
+  .selected-path svg { color: var(--blue); }
+  .selected-path small { margin-left: auto; flex: none; }
+  .selected-path code { font-weight: 590; }
+  .selected-path .parent { font-weight: 400; }
+  .event { gap: 11px; width: 100%; min-height: 45px; border-radius: 8px; padding: 0 7px; text-align: left; position: relative; }
+  .event:not(:last-child)::after { position: absolute; content: ""; width: 1px; left: 11px; top: 29px; height: 32px; background: var(--spine); }
+  .event:hover { background: var(--row); }
+  .event b { flex: none; }
+  .event[aria-current=true] b { color: var(--blue); }
+  .event .mark { margin-right: 1px; }
+  .event em { font-style: normal; flex: none; }
+  .event time { margin-left: auto; }
+  .map-open { justify-content: center; min-height: 41px; font-weight: 600; background: var(--blue); color: var(--inverse);
+    width: 100%; border-radius: 10px; gap: 9px; margin-top: 18px; }
+  .map-open:enabled:hover { filter: brightness(.93); }
+  .map-hint { font-size: 13px; color: var(--muted); margin: 5px 0 12px; }
+  details { padding-top: 12px; margin-top: 6px; border-top: 1px solid var(--line); }
+  summary { cursor: pointer; gap: 6px; width: fit-content; min-height: 28px; list-style: none; }
+  summary::-webkit-details-marker { display: none; }
+  summary svg { width: 15px; transform: rotate(-90deg); }
+  details[open] summary svg { transform: none; }
+  details ul { max-height: 13rem; overflow: auto; margin-top: 6px; }
+  details li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 3px 10px; }
+  details li code { color: var(--ink); }
+  footer { font-size: 13px; font-weight: 500; color: var(--muted); padding-bottom: 13px; }
+  .credits, .credits nav, .credits button { display: flex; align-items: center; }
+  .credits { border-top: 1px solid var(--line); padding-top: 13px; gap: 4px 10px; flex-wrap: wrap; }
+  .signature img { display: block; width: 86px; }
+  .signature .inverse, :root[data-theme=dark] .signature .primary { display: none; }
+  :root[data-theme=dark] .signature .inverse { display: block; }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme]) .signature .primary { display: none; }
+    :root:not([data-theme]) .signature .inverse { display: block; }
+  }
+  .credits nav { margin-left: auto; gap: 13px; }
+  .credits nav::before { content: ""; height: 11px; border-left: 1px solid var(--line); }
+  .credits button { min-height: 32px; gap: 4px; }
+  .credits button:first-child { order: -1; }
+  .credits button:hover { color: var(--blue); }
+  #link-status { font-weight: 400; }
+  #link-status code { display: block; color: var(--ink); user-select: all; }
+  @media (max-width: 410px) {
+    #filters { gap: 7px; }
+    ol > li { --gutter: 38px; }
+    .number { margin-right: -2px; }
+    .title strong { font-size: 15px; }
+    .meta, .changes { gap: 2px 7px; }
+    .file, .event { gap: 6px; padding-inline: 7px; }
+    .map-name { padding: 0 3px; }
+    .map-name svg { display: none; }
+    .legend { gap: 5px 10px; }
+  }
+  @media (max-width: 370px) {
+    .signature img { width: 76px; }
+    .credits nav { gap: 8px; }
+    #filters { grid-template-columns: minmax(0, 1fr); }
+    .entry ul, .review { margin-left: 0; }
+    ol > li .entry[data-open=true]::after { display: none; }
+    .title { gap: 6px; }
+    .number { margin-right: 2px; }
+    .meta { font-size: 12px; }
+    .map-heading { font-size: 15px; gap: 3px; }
+    .map-heading small, .range { font-size: 12px; }
+  }
+  @media (max-width: 300px) {
+    .map-heading { gap: 1px; }
+    .map-heading button { width: 21px; }
+    .map-heading small { font-size: 11px; }
+    .matrix { padding-inline: 3px; }
+    .matrix thead th:not(:first-child) { width: 13%; }
+    .matrix button, .event { font-size: 13px; }
+  }
+  p:empty, [hidden] { display: none !important; }
+</style>
+<svg xmlns="http://www.w3.org/2000/svg" class="sprite" aria-hidden="true">
+  <symbol id="chat-icon" viewBox="0 0 24 24"><path d="M14 16.5A8 8 0 0 0 17 10C17 5.9 13.6 3 9.5 3S2 6 2 10c0 2.2 1 4 2.6 5.4L3 20l5-2.7c2 .3 4.3 0 6-.8Z"/><path d="M16 6.5c3.6.6 6 3.1 6 6.5 0 2-.9 3.7-2.4 5l1.2 3.5-4.3-2a8 8 0 0 1-6.7-2.1"/></symbol>
+  <symbol id="down-icon" viewBox="0 0 24 24"><path d="m5 9 7 7 7-7"/></symbol>
+  <symbol id="file-icon" viewBox="0 0 24 24"><path d="M13 2H5v20h14V8zM13 2v6h6M8 13h8M8 17h8"/></symbol>
+  <symbol id="table-icon" viewBox="0 0 24 24"><path d="M13 2H5v20h14V8zM13 2v6h6M8 13h8M8 17h8M12 11v8"/></symbol>
+  <symbol id="out-icon" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+  <symbol id="arrow-icon" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></symbol>
+</svg>
+<main>
+  <header>
+    <h1 id="project">正在连接…</h1>
+    <div class="actions">
+      <button id="pause" type="button" hidden>
+        <svg class="pause-mark" aria-hidden="true" viewBox="0 0 24 24"><path d="M8 4v16M16 4v16"/></svg>
+        <svg class="play-mark" aria-hidden="true" viewBox="0 0 24 24"><path d="M6 4v16l13-8z"/></svg>
+      </button>
+      <button id="stop-recording" type="button" aria-label="结束自动记录" title="结束自动记录" aria-expanded="false" aria-controls="stop-confirm" hidden>
+        <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="1"/></svg>
+      </button>
+      <button id="refresh" type="button" aria-label="刷新" title="重新识别工程并刷新历史" disabled>
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20 9a8.5 8.5 0 1 0 .1 6M20 3v6h-6"/></svg>
+      </button>
+    </div>
+  </header>
+  <div id="recording" hidden>
+    <span id="state" role="status"></span>
+    <button class="switch" id="start-recording" type="button" aria-describedby="hint" hidden>
+      <svg aria-hidden="true" viewBox="0 0 16 16"><path d="M3 2a1 1 0 0 1 1.5-.85l10 6a1 1 0 0 1 0 1.7l-10 6A1 1 0 0 1 3 14Z"/></svg>
+      开启自动记录
+    </button>
+  </div>
+  <section id="stop-confirm" role="group" aria-labelledby="stop-scope" hidden>
+    <p id="stop-scope">本项目的所有聊天将停止记录。保留已有历史，未完成的任务不归档。</p>
+    <div class="choices">
+      <button class="switch" id="cancel-stop" type="button">取消</button>
+      <button class="switch" id="confirm-stop" type="button">确认结束</button>
+    </div>
+  </section>
+  <p id="warning" role="status"></p>
+  <div id="waiting" role="status" hidden></div>
+  <button id="browse-history" class="switch" type="button" hidden title="只读浏览，不会绑定工程或开启记录">查看本机历史　↗</button>
+  <section id="onboarding" hidden>
+    <p id="hint">开启时在本机保存起点。同一项目的聊天共享记录，关闭面板仍有效。</p>
+    <details id="chat-option">
+      <summary><span id="prompt-label">也可以用聊天指令开启</span><svg aria-hidden="true"><use href="#down-icon"/></svg></summary>
+      <button id="copy-prompt" type="button" aria-label="复制开启指令" title="复制开启指令">
+        <svg aria-hidden="true"><use href="#chat-icon"/></svg>
+        <span id="prompt-text">为当前项目开启文件时光机</span>
+        <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="14" rx="2"/><path d="M4 16H3a1 1 0 0 1-1-1V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v1"/></svg>
+      </button>
+      <p id="copy-status" role="status"></p>
+    </details>
+  </section>
+  <p id="message" role="status" aria-live="polite"></p>
+  <div id="views" role="group" aria-label="浏览方式" hidden>
+    <button type="button" id="timeline-view" aria-pressed="true">
+      <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="5" cy="5" r="2"/><circle cx="5" cy="19" r="2"/><path d="M5 7v10M11 5h9M11 12h7M11 19h10"/></svg>时间线
+    </button>
+    <button type="button" id="map-view" aria-pressed="false">
+      <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg>文件地图
+    </button>
+  </div>
+  <div id="filters" hidden>
+    <div class="control">
+      <select id="tool-filter" aria-label="筛选开发工具">
+        <option value="">全部工具</option>
+        <option value="codex">Codex</option>
+        <option value="antigravity">Antigravity</option>
+      </select>
+      <svg class="down" aria-hidden="true"><use href="#down-icon"/></svg>
+    </div>
+    <div class="control">
+      <svg aria-hidden="true"><use href="#chat-icon"/></svg>
+      <select id="chat" aria-label="筛选来源聊天"></select>
+      <svg class="down" aria-hidden="true"><use href="#down-icon"/></svg>
+    </div>
+    <div class="control">
+      <input type="search" id="search" placeholder="搜索文件名或路径" aria-label="按文件名或相对路径查找轮次">
+      <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/></svg>
+    </div>
+  </div>
+  <ol aria-label="工作轮次"></ol>
+  <section id="map" aria-label="文件地图" hidden></section>
+  <p id="empty"></p>
+  <details id="skipped" hidden>
+    <summary><span id="skipped-count"></span><svg aria-hidden="true"><use href="#down-icon"/></svg></summary>
+    <ul id="skipped-list"></ul>
+  </details>
+</main>
+<dialog id="name-dialog" aria-labelledby="name-label">
+  <form id="name-form">
+    <label id="name-label" for="name-field"></label>
+    <input id="name-field" type="text" required autocomplete="off" aria-describedby="name-hint">
+    <p id="name-hint">最多 40 个字，保存在本机，同一工程的两个客户端共用。</p>
+    <p id="name-error" role="alert"></p>
+    <div><button type="button" id="name-default">恢复自动标题</button>
+      <button type="button" id="name-cancel">取消</button><button id="name-save">保存</button></div>
+  </form>
+</dialog>
+<footer>
+  <div class="credits">
+    <div class="signature" aria-hidden="true">
+      <img class="primary" alt="" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNjQgNzYiIGZpbGw9Im5vbmUiPgogIDwhLS0gVGFwZXJlZCBmb3VudGFpbi1wZW4gY2FsbGlncmFwaGljIFRhby5TIC0tPgogIDxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDQsIDYpIj4KICAgIDxwYXRoIGQ9Ik0xMCAyMSBDMzggMTEuNSwgNzYgOC41LCAxMDggMTMuNSBDMTA5LjUgMTMuOCwgMTA5IDE1LjgsIDEwNy4yIDE1LjkgQzc2IDEyLjYsIDM5IDE1LjUsIDExLjggMjMuNiBDOS42IDI0LjIsIDguNiAyMS44LCAxMCAyMSBaIiBmaWxsPSIjMUQyRjM4Ii8+CiAgICA8cGF0aCBkPSJNNTEgMTQuNSBDNDYuNSAzMCwgMzkgNDUsIDMyIDU0LjUgQzMxLjIgNTUuNiwgMzMuNCA1Ni42LCAzNC42IDU1LjIgQzQyLjQgNDUuNSwgNTAuMiAzMC41LCA1NC40IDE0LjggWiIgZmlsbD0iIzFEMkYzOCIvPgogICAgPHBhdGggZD0iTTc0IDM3LjUgQzY2LjUgMzYuMiwgNTguNSA0NC41LCA2MiA1MC41IEM2NS44IDU1LjUsIDc2LjIgNDguMiwgODAuNSAzNy41IEM3OS41IDQ1LjgsIDgwLjggNTEuOCwgODYuOCA1MC44IEM5Mi4yIDQ5LjgsIDk2LjUgNDMuMiwgMTAxIDM4LjggQzk2LjIgNDYuOCwgOTkuNSA1My41LCAxMDcuNSA1MS44IEMxMTUuMiA1MC4yLCAxMTkgNDEuOCwgMTE0LjIgMzcgQzExMCAzMy44LCAxMDMuNSAzNi44LCAxMDEgMzkuOCIgc3Ryb2tlPSIjMUQyRjM4IiBzdHJva2Utd2lkdGg9IjIuNjUiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPgogICAgPGNpcmNsZSBjeD0iMTI3IiBjeT0iNDkuNSIgcj0iMy4xIiBmaWxsPSIjQzI3QTM0Ii8+CiAgICA8cGF0aCBkPSJNMTY0IDE5LjUgQzE1NCAxNC4yLCAxNDEuNSAxOS4yLCAxNDIgMjggQzE0Mi41IDM2LjgsIDE2MyAzNiwgMTYzIDQ2LjUgQzE2MyA1NS4yLCAxNDYuNSA1OCwgMTM3LjUgNTMuMiBDMTUzIDU5LCAxNzkgNTMuNSwgMjAyIDQ2LjUiIHN0cm9rZT0iIzFEMkYzOCIgc3Ryb2tlLXdpZHRoPSIyLjgiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPgogIDwvZz4KICA8IS0tIFoxIFNodW93ZW4gWGlhb3podWFuIFRpZ2h0LUZyYW1lIFZlcnRpY2FsIFNlYWwgKOiIqi/pgZMpIC0tPgogIDxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDIyMiwgMTApIHNjYWxlKDAuMjQ1KSI+CiAgICA8cmVjdCB4PSI0IiB5PSI0IiB3aWR0aD0iMTE2IiBoZWlnaHQ9IjIyOCIgcng9IjYiIHN0cm9rZT0iI0MyN0EzNCIgc3Ryb2tlLXdpZHRoPSI1LjgiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz4KICAgIDxnIGZpbGw9IiNDMjdBMzQiPgogICAgICA8ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSgxMiwgMTEpIHNjYWxlKDAuMTg3NiwgMC4xMzc4KSB0cmFuc2xhdGUoLTIzNCwgNzYyKSI+CiAgICAgICAgPHBhdGggZD0iTTQ5NyAtNEM0OTUgLTcgNDkzIC04IDQ5MiAtOEM0OTEgLTggNDg4IC0xMCA0ODYgLTExQzQ4NCAtMTMgNDgzIC0xNSA0ODQgLTI4QzQ4NCAtNDYgNDg4IC02NSA0OTIgLTc0QzQ5OCAtODYgNTA0IC0xMjYgNTA1IC0xNTdDNTA1IC0xNjcgNTA2IC0xNzUgNTA4IC0xNzhDNTA5IC0xODEgNTEwIC0xODkgNTEwIC0yMDZDNTExIC0yMTkgNTExIC0yMzUgNTEyIC0yNDFDNTEzIC0yNTkgNTE0IC0zMjIgNTEzIC0zNTVDNTEyIC0zNzAgNTEyIC0zODUgNTEzIC0zODdDNTE0IC0zODkgNTEzIC0zOTMgNTEyIC0zOTdDNTExIC00MDEgNTEwIC00MDUgNTExIC00MDdDNTEzIC00MTMgNTEzIC00MjAgNTEwIC00MjFDNTA5IC00MjEgNTA1IC00MjAgNTAxIC00MThDNDk0IC00MTMgNDgzIC00MTAgNDczIC00MTBDNDY2IC00MTAgNDY1IC00MTAgNDYxIC00MTZDNDU5IC00MTkgNDU2IC00MjMgNDU0IC00MjVDNDUxIC00MjggNDQ3IC00MzcgNDQ3IC00NDJDNDQ3IC00NDUgNDQ4IC00NDcgNDUzIC00NDlDNDU2IC00NTEgNDU5IC00NTMgNDYwIC00NTVDNDYwIC00NTYgNDYzIC00NTkgNDY3IC00NjBDNDcwIC00NjIgNDc1IC00NjYgNDc3IC00NjhDNDc5IC00NzEgNDg1IC00NzQgNDkwIC00NzdDNDk0IC00NzkgNDk5IC00ODMgNTAxIC00ODdDNTAzIC00OTAgNTA2IC00OTMgNTA5IC00OTRDNTEyIC00OTUgNTIwIC01MDMgNTI4IC01MTFDNTM2IC01MTggNTQ0IC01MjYgNTQ3IC01MjdDNTQ5IC01MjkgNTU1IC01MzQgNTU5IC01MzlDNTY0IC01NDUgNTcwIC01NTIgNTczIC01NTVDNTc5IC01NjAgNTgwIC01NjEgNTgwIC01NzFDNTgwIC01NzcgNTgxIC01ODkgNTgyIC01OThDNTg3IC02NDAgNTg3IC02NTIgNTg2IC02NzlMNTg1IC03MDdMNTgwIC03MTFDNTczIC03MTYgNTczIC03MjQgNTgyIC03MzFDNTg3IC03MzYgNTg5IC03MzcgNTk1IC03MzZDNTk5IC03MzUgNjEwIC03MzQgNjE4IC03MzRDNjI4IC03MzMgNjM1IC03MzIgNjM2IC03MzBDNjM3IC03MjkgNjM5IC03MTggNjM5IC03MDVDNjQwIC02ODUgNjQwIC02ODAgNjM2IC02NjRDNjMwIC02MzkgNjI4IC02MTcgNjI5IC01OTRDNjMwIC01NzUgNjMwIC01NzUgNjM1IC01NzBDNjM4IC01NjcgNjQzIC01NjEgNjQ1IC01NTdDNjQ4IC01NTMgNjUzIC01NDggNjU2IC01NDZDNjYwIC01NDQgNjY0IC01MzkgNjY2IC01MzdDNjY4IC01MzQgNjc0IC01MjggNjgwIC01MjVDNjg2IC01MjEgNjkzIC01MTUgNjk2IC01MTFDNjk5IC01MDcgNzA1IC01MDIgNzEwIC01MDBDNzE1IC00OTggNzIwIC00OTUgNzIxIC00OTNDNzIyIC00OTIgNzI1IC00ODkgNzI4IC00ODhDNzMxIC00ODcgNzM2IC00ODMgNzQwIC00NzlDNzQ0IC00NzYgNzQ5IC00NzIgNzUyIC00NzJDNzU0IC00NzEgNzU4IC00NjcgNzYxIC00NjNDNzY2IC00NTcgNzY3IC00NTUgNzY3IC00NDNDNzY3IC00MzEgNzY0IC00MjIgNzYyIC00MjFDNzYxIC00MjEgNzU1IC00MjEgNzQ4IC00MjFDNzMyIC00MjAgNzIxIC00MjMgNzE1IC00MzBDNzEyIC00MzMgNzA5IC00MzUgNzA3IC00MzVDNzAyIC00MzUgNjk3IC00MzggNjkyIC00NDRDNjgzIC00NTQgNjc0IC00NTEgNjczIC00MzhDNjcyIC00MzQgNjcxIC00MjQgNjcwIC00MTVDNjY5IC00MDYgNjY4IC0zNzAgNjY4IC0zMzVDNjY4IC0yNzkgNjY5IC0yNzAgNjcyIC0yNTVDNjc0IC0yNDcgNjc1IC0yMzIgNjc2IC0yMjNDNjc3IC0xOTkgNjgwIC0xNzAgNjgzIC0xNDZDNjg1IC0xMjcgNjg5IC01MCA2ODkgLTI3QzY4OSAtMTUgNjg2IC0xMSA2NzIgLTVDNjYyIC0xIDY1OCAtMiA2NDggLTExQzY0MyAtMTUgNjQyIC0xOCA2NDAgLTI3QzYzOSAtMzMgNjM4IC00MSA2MzggLTQ1QzYzOCAtNDkgNjM3IC01NiA2MzUgLTYwQzYzMyAtNjcgNjMzIC03MiA2MzQgLTg3QzYzNSAtMTA5IDYzNSAtMTM3IDYzNCAtMTc5QzYzMyAtMjA4IDYzMiAtMjE3IDYyNyAtMjcyQzYyNiAtMjg3IDYyNCAtMzA0IDYyNCAtMzExQzYyNCAtMzE5IDYyNCAtMzI0IDYyMiAtMzI1QzYxOSAtMzI3IDU2NiAtMzI1IDU2MiAtMzIzQzU1OSAtMzIxIDU1OCAtMzAwIDU2MSAtMjg3QzU2MiAtMjc5IDU2MyAtMjczIDU2MiAtMjY5QzU2MCAtMjYxIDU1NSAtMTkyIDU1NCAtMTY4QzU1NCAtMTU3IDU1MyAtMTQ2IDU1MSAtMTQxQzU1MCAtMTM2IDU0OCAtMTI0IDU0NiAtMTE1QzU0NSAtMTA1IDU0MyAtOTIgNTQxIC04NkM1MzkgLTc5IDUzNyAtNjggNTM3IC02MUM1MzYgLTQ0IDUzMCAtMjYgNTIwIC0xMkM1MTMgLTEgNTEyIDAgNTA3IDBDNTAzIDAgNTAwIC0xIDQ5NyAtNFpNMjc4IC04NUMyNzUgLTg5IDI3MiAtOTMgMjcyIC05NEMyNzEgLTk1IDI3MiAtMTAwIDI3NSAtMTA3QzI4MyAtMTI3IDI4OCAtMTM0IDI5NCAtMTM3QzI5OCAtMTM5IDMwMyAtMTQzIDMwNiAtMTQ3QzMwOSAtMTUwIDMxMyAtMTU0IDMxNiAtMTU2QzMyNiAtMTYxIDMzNiAtMTY5IDM1MSAtMTg0QzM2OSAtMjAxIDM4MSAtMjE3IDM4NCAtMjI2QzM4NSAtMjMwIDM4OCAtMjM2IDM5MSAtMjQwQzM5NCAtMjQ0IDM5NiAtMjQ3IDM5NiAtMjQ4QzM5NiAtMjQ4IDM5OSAtMjU0IDQwMiAtMjYxQzQwNyAtMjczIDQwOCAtMjczIDQwOCAtMzAwQzQwOCAtMzUxIDQwOCAtMzYwIDQwNSAtMzYyQzQwMiAtMzY1IDM5NCAtMzU4IDM4MiAtMzQwQzM3NyAtMzMyIDM3MSAtMzI1IDM2OSAtMzIzQzM2NSAtMzIwIDM1MCAtMzAyIDM1MCAtMzAwQzM1MCAtMzAwIDM0NSAtMjkzIDMzOCAtMjg2QzMzMSAtMjc5IDMyNCAtMjcwIDMyMSAtMjY3QzMxOSAtMjY0IDMxNCAtMjYxIDMxMiAtMjYwQzMwOSAtMjU5IDMwNCAtMjU1IDI5OSAtMjUyQzI5NSAtMjQ4IDI4OCAtMjQyIDI4NCAtMjQwQzI3NiAtMjM1IDI1MiAtMjMxIDI1MSAtMjMzQzI1MCAtMjM0IDI0OCAtMjM1IDI0NyAtMjM2QzI0MSAtMjM4IDIzNCAtMjUxIDIzNCAtMjU5QzIzNCAtMjY1IDIzNSAtMjY3IDIzOSAtMjcwQzI0MiAtMjcxIDI0NSAtMjc2IDI0NyAtMjgwQzI1MiAtMjkxIDI1OCAtMjk2IDI2NSAtMjk2QzI2NyAtMjk2IDI3MiAtMzAwIDI3NiAtMzA0QzI4MSAtMzA4IDI4NSAtMzExIDI4NyAtMzExQzI4OCAtMzExIDI5MyAtMzE2IDI5OCAtMzIyQzMwOCAtMzMzIDMxNCAtMzM5IDMyNCAtMzQ4QzMzMSAtMzU1IDM0NiAtMzc0IDM1MSAtMzgzQzM1OSAtMzk3IDM2MyAtNDA0IDM3MCAtNDEwQzM3OCAtNDE4IDM3OSAtNDI0IDM3NCAtNDMwQzM3MiAtNDMyIDM2OCAtNDQwIDM2NSAtNDQ3QzM1OSAtNDU5IDM1OSAtNDYxIDM1OCAtNDc4QzM1OCAtNDg4IDM1NyAtNDk3IDM1NiAtNDk4QzM1NSAtNDk5IDM0OCAtNTAwIDM0MSAtNTAyQzMzMiAtNTA0IDMyNSAtNTA2IDMyMSAtNTA5QzMxOCAtNTEyIDMxMyAtNTE1IDMxMCAtNTE3QzMwMyAtNTIxIDI5MyAtNTMxIDI4OCAtNTQxQzI3OSAtNTU5IDI3NiAtNTkzIDI4MSAtNjM1QzI4MiAtNjQ2IDI4MyAtNjYxIDI4MyAtNjY2QzI4MyAtNjc1IDI4NCAtNjc4IDI4OCAtNjgyQzI5MSAtNjg1IDI5NCAtNjkwIDI5NyAtNjkzQzMwMCAtNjk4IDMwMCAtNjk4IDMxNCAtNjk2QzMyNyAtNjk1IDMyNyAtNjk1IDMzNSAtNjg3QzM0OCAtNjczIDM0OSAtNjYyIDMzOSAtNjUyQzMzNyAtNjQ5IDMzMyAtNjQyIDMzMSAtNjM2QzMyNyAtNjI2IDMyNiAtNjIxIDMyNiAtNjA4QzMyNiAtNTkwIDMzMCAtNTc0IDMzNCAtNTY5QzMzNiAtNTY2IDMzOSAtNTY1IDM0NyAtNTY1TDM1NyAtNTY1TDM2MiAtNTc4QzM2NSAtNTg1IDM2NyAtNTkyIDM2OCAtNTk1QzM2OSAtNTk4IDM3MSAtNjA3IDM3NCAtNjE1QzM4NCAtNjQ3IDM4NiAtNjUzIDM4NiAtNjU5QzM4NiAtNjYzIDM4OCAtNjY3IDM5MSAtNjcyQzM5NCAtNjc2IDM5NiAtNjgxIDM5NiAtNjgyQzM5NiAtNjg0IDM5OCAtNjg4IDQwMCAtNjkzQzQwMiAtNjk4IDQwNCAtNzA0IDQwNCAtNzA3QzQwNCAtNzEwIDQwNiAtNzE1IDQwNyAtNzE5QzQwOCAtNzIyIDQwOSAtNzI3IDQwOSAtNzMxQzQwOSAtNzM4IDQxMyAtNzQ0IDQyMSAtNzQ4QzQyNCAtNzUwIDQyOSAtNzU0IDQzMiAtNzU2QzQzOSAtNzYyIDQ0NyAtNzYxIDQ1NCAtNzU1QzQ1NyAtNzUzIDQ2MSAtNzQ5IDQ2MyAtNzQ4QzQ2OCAtNzQ2IDQ3NCAtNzM1IDQ3NSAtNzI2QzQ3NiAtNzE5IDQ3NSAtNzE4IDQ3MSAtNzEyQzQ2OCAtNzA4IDQ2NSAtNzA0IDQ2NSAtNzAzQzQ2NSAtNzAyIDQ2NCAtNzAwIDQ2MiAtNjk5QzQ2MSAtNjk4IDQ1OCAtNjkzIDQ1NiAtNjg5QzQ1NCAtNjg0IDQ1MiAtNjgxIDQ0OCAtNjc5QzQ0MyAtNjc4IDQ0MSAtNjc1IDQ0MCAtNjcxQzQzOSAtNjY3IDQzNiAtNjYxIDQzNCAtNjU3QzQzMiAtNjU0IDQzMCAtNjQ5IDQzMCAtNjQ3QzQzMCAtNjQ0IDQyOCAtNjM5IDQyNiAtNjM0QzQyMyAtNjI5IDQyMSAtNjIyIDQyMCAtNjE4QzQxOSAtNjE0IDQxNyAtNjA4IDQxNiAtNjA0QzQxNCAtNjAxIDQxMyAtNTk0IDQxMiAtNTg4QzQxMSAtNTgzIDQxMCAtNTc1IDQwOCAtNTcyQzQwNSAtNTY0IDQwNSAtNTU3IDQwOSAtNTU1QzQxMSAtNTU1IDQyMyAtNTUzIDQzNSAtNTUzQzQ1NyAtNTUxIDQ1OSAtNTUxIDQ2NSAtNTQ2QzQ3MiAtNTQxIDQ3OSAtNTMwIDQ3OSAtNTIzQzQ3OSAtNTIxIDQ3NyAtNTE3IDQ3NSAtNTE1QzQ3MyAtNTEzIDQ3MSAtNTA5IDQ2OSAtNTA2TDQ2NiAtNTAwTDQzOSAtNTAwQzQwNiAtNTAwIDQwNSAtNTAwIDQwNyAtNDg3QzQwNyAtNDc5IDQwOSAtNDcxIDQxMyAtNDYyQzQxNSAtNDYwIDQxOCAtNDU3IDQyMSAtNDU2QzQyNiAtNDU1IDQyOCAtNDUzIDQzMCAtNDQ3QzQzMSAtNDQzIDQzNCAtNDM3IDQzNSAtNDM1QzQzOCAtNDMwIDQ0NyAtNDA1IDQ1MyAtMzgxQzQ1NSAtMzcxIDQ1NyAtMzYxIDQ1NyAtMzUyQzQ1NyAtMzQzIDQ1OCAtMzM4IDQ2MCAtMzM0QzQ2MyAtMzI5IDQ2MyAtMzI5IDQ2MCAtMzIwQzQ1OCAtMzEzIDQ1NiAtMzAzIDQ1NSAtMjg4QzQ1NCAtMjY5IDQ1MiAtMjYzIDQ0OSAtMjU2QzQ0NyAtMjUyIDQ0NCAtMjQ1IDQ0MyAtMjQxQzQ0MiAtMjM2IDQ0MCAtMjMxIDQzOSAtMjMwQzQzOCAtMjI4IDQzNiAtMjIzIDQzNiAtMjE5QzQzNCAtMjA5IDQyNyAtMTkxIDQyMiAtMTg2QzQyMCAtMTg0IDQxNyAtMTgwIDQxNSAtMTc3QzQxNCAtMTc0IDQwNyAtMTY2IDQwMSAtMTYwQzM3NSAtMTMzIDM1OCAtMTE2IDM1MiAtMTA5QzM0OSAtMTA0IDM0NSAtMTAxIDM0MSAtMTAxQzMzOCAtMTAwIDMzMSAtOTcgMzI2IC05NEMzMjAgLTkxIDMxMyAtODggMzEwIC04N0MzMDcgLTg3IDMwMiAtODQgMjk5IC04MkMyOTYgLTc5IDI5MiAtNzggMjg4IC03OEMyODMgLTc4IDI4MiAtNzkgMjc4IC04NVpNNTg2IC0zNzdDNTkyIC0zNzkgNjA4IC0zODIgNjIyIC0zODRDNjI2IC0zODUgNjMwIC0zODYgNjMxIC0zODhDNjMyIC0zODkgNjMzIC00MDUgNjMzIC00MjRDNjMzIC00NDMgNjMzIC00NjUgNjMzIC00NzRDNjM0IC00OTIgNjM1IC00OTEgNjE4IC01MDFDNjA2IC01MDkgNjA2IC01MDkgNTkxIC00OTdDNTg2IC00OTQgNTgwIC00ODkgNTc3IC00ODdDNTc0IC00ODUgNTY5IC00ODAgNTY1IC00NzZMNTYwIC00NjhMNTU5IC00MjVDNTU4IC0zODMgNTU4IC0zODEgNTYyIC0zNzhDNTY1IC0zNzQgNTc4IC0zNzMgNTg2IC0zNzdaIi8+CiAgICAgIDwvZz4KICAgICAgPGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMTIsIDEyMSkgc2NhbGUoMC4xODc2LCAwLjEzNjUpIHRyYW5zbGF0ZSgtMjM0LCA3NjIpIj4KICAgICAgICA8cGF0aCBkPSJNNTU0IC01QzU0OSAtOSA1NDQgLTExIDU0MCAtMTFDNTMxIC0xMSA1MjIgLTE1IDUxMiAtMjRDNTA3IC0yOSA1MDMgLTMyIDUwMiAtMzJDNTAxIC0zMiA0OTkgLTM1IDQ5NyAtMzhDNDk2IC00MSA0OTEgLTQ2IDQ4OCAtNDlDNDgwIC01NyA0NzAgLTg1IDQ2OCAtMTA2QzQ2NyAtMTE0IDQ2NCAtMTIzIDQ2MyAtMTI3QzQ2MCAtMTMzIDQ1OSAtMTQwIDQ1NyAtMTcyQzQ1NCAtMjMyIDQ1NiAtMjcwIDQ2MyAtMjg5QzQ2NSAtMjkzIDQ2NyAtMzA1IDQ2NyAtMzE4QzQ2OCAtMzMyIDQ2OSAtMzQxIDQ3MSAtMzQ1QzQ3MiAtMzQ4IDQ3NCAtMzU2IDQ3NCAtMzYzQzQ3NSAtMzk0IDQ3NyAtNDA0IDQ4MSAtNDEyQzQ4NCAtNDE3IDQ4NiAtNDIxIDQ4NiAtNDIzQzQ4NiAtNDI1IDQ5MyAtNDM0IDUwNCAtNDQ3QzUwNyAtNDQ5IDUxMiAtNDUyIDUxNiAtNDUzQzUyMSAtNDU0IDUyOCAtNDU3IDUzMiAtNDU4QzUzOSAtNDYxIDU0OSAtNDYyIDU5NSAtNDYyQzY0NCAtNDYzIDY1MCAtNDYzIDY1OCAtNDY2QzY2OSAtNDcxIDY4NiAtNDcxIDcxNyAtNDY4QzczOCAtNDY2IDc0NCAtNDY0IDc1NSAtNDU1Qzc2NCAtNDQ3IDc2NyAtNDM4IDc2MiAtNDMyQzc2MSAtNDMwIDc1NyAtNDI1IDc1NSAtNDIxQzc0OSAtNDEzIDc0NSAtNDExIDczOCAtNDE1QzczMyAtNDE4IDcyOCAtNDE4IDcwMyAtNDE3QzY4MyAtNDE2IDY3MiAtNDE3IDY2OCAtNDE4QzY2NCAtNDIwIDY2MSAtNDIwIDY1NSAtNDE4QzY0OSAtNDE2IDY0NiAtNDE2IDY0MCAtNDE4QzYzNCAtNDIwIDYzMyAtNDIwIDYyOSAtNDE2QzYyNiAtNDEzIDYyNSAtNDEwIDYyNSAtMzk3QzYyNSAtMzgxIDYyOCAtMzczIDYzNCAtMzY3QzYzNiAtMzY2IDYzOCAtMzYzIDY0MCAtMzU5QzY0NCAtMzUwIDY0OSAtMzQ2IDY2NiAtMzM3QzY4NyAtMzI2IDY5MCAtMzI1IDY5NCAtMzM0QzY5NiAtMzQwIDY5NiAtMzQyIDY5NCAtMzU0QzY5MiAtMzYxIDY5MCAtMzcwIDY4OCAtMzczQzY4NCAtMzgxIDY4NSAtMzkyIDY5MCAtMzk2QzY5MyAtMzk4IDY5NyAtNDAwIDY5OCAtNDAwQzcwMyAtNDAwIDcxMiAtMzk1IDcxNCAtMzkxQzcxNSAtMzg5IDcyMCAtMzg3IDcyNiAtMzg1QzczMiAtMzg0IDczNyAtMzgyIDc0MCAtMzc5TDc0NCAtMzc0TDc0NSAtMzEwQzc0NiAtMjYzIDc0NyAtMjQzIDc0OSAtMjM1Qzc1MSAtMjMwIDc1MiAtMjIwIDc1MiAtMjE0Qzc1MiAtMjA4IDc1MyAtMTk5IDc1NCAtMTk0Qzc1NSAtMTg3IDc1NSAtMTgwIDc1MyAtMTY5Qzc1MCAtMTU1IDc1MCAtMTUwIDc1MiAtMTM2Qzc1NCAtMTIxIDc1NCAtMTE5IDc1MCAtMTExQzc0OCAtMTA2IDc0NiAtOTYgNzQ1IC04NUM3NDMgLTcwIDc0MiAtNjYgNzM1IC01MEM3MjcgLTM0IDcyNSAtMzMgNzEzIC0yNUM3MDEgLTE2IDY5OSAtMTYgNjc5IC0xMkM2NjcgLTExIDY1NCAtOCA2NDkgLTdDNjM5IC00IDU5NyAwIDU3NSAwQzU2MyAwIDU2MSAtMSA1NTQgLTVaTTM0MiAtMTRDMzI4IC0xNSAzMjEgLTE2IDMxOCAtMTlDMzE2IC0yMCAzMDUgLTIzIDI5NiAtMjVDMjc3IC0yOSAyNzMgLTMxIDI2OSAtNDFDMjY3IC00NSAyNjMgLTUwIDI2MCAtNTJDMjU2IC01NCAyNTMgLTU4IDI1MiAtNjFDMjUyIC02NCAyNDkgLTY5IDI0NiAtNzNDMjQxIC03OSAyNDEgLTgxIDI0MCAtOTlDMjM5IC0xMDkgMjM5IC0xNTAgMjQwIC0xODhDMjQyIC0yODcgMjQyIC0yODUgMjQ0IC0yOTFDMjQ3IC0yOTYgMjQ4IC0yOTYgMjU4IC0yOTdDMjcxIC0yOTggMjc5IC0yOTcgMjg2IC0yOTJDMjkyIC0yODcgMzAxIC0yODcgMzA0IC0yOTJDMzA1IC0yOTQgMzA1IC0zMDAgMzA0IC0zMDZDMzAyIC0zMjQgMjk2IC0zMjYgMjc1IC0zMTZDMjY4IC0zMTMgMjY2IC0zMTIgMjY2IC0zMTRDMjY2IC0zMTYgMjYzIC0zMTcgMjU2IC0zMTdDMjUwIC0zMTggMjQ1IC0zMTkgMjQ0IC0zMjBDMjQzIC0zMjEgMjQyIC0zMjYgMjQxIC0zMzBDMjQwIC0zNDIgMjQ0IC0zNDggMjU1IC0zNTJDMjYwIC0zNTQgMjY1IC0zNTYgMjY2IC0zNThDMjcxIC0zNjMgMjgzIC0zNjggMjk4IC0zNjlDMzA4IC0zNzAgMzE1IC0zNzIgMzIwIC0zNzVDMzI1IC0zNzggMzMzIC0zODAgMzM4IC0zODJDMzQ3IC0zODQgMzQ5IC0zODUgMzU3IC0zOTVDMzY4IC00MDcgMzcxIC00MTUgMzY2IC00MjNDMzYzIC00MjYgMzYyIC00MjcgMzU4IC00MjZDMzU1IC00MjUgMzQ5IC00MjQgMzQzIC00MjNDMzM4IC00MjMgMzMyIC00MjEgMzMwIC00MjBDMzI1IC00MTYgMzA5IC00MTEgMzAyIC00MTFDMjk4IC00MTEgMjg5IC00MDggMjgwIC00MDVDMjY4IC00MDEgMjYyIC00MDAgMjUxIC00MDBDMjM4IC00MDAgMjM3IC00MDAgMjM2IC00MDRDMjM0IC00MTEgMjM2IC00MjEgMjQwIC00MzFDMjQ0IC00MzkgMjQ1IC00MzkgMjU0IC00NDJDMjYwIC00NDQgMjY2IC00NDYgMjY3IC00NDdDMjcyIC00NTAgMjk3IC00NTcgMzA2IC00NTdDMzE1IC00NTcgMzE2IC00NTggMzIxIC00NjRDMzI2IC00NzAgMzI2IC00NzAgMzM0IC00NjlDMzQ0IC00NjggMzYwIC00NzIgMzY0IC00NzhDMzY5IC00ODUgMzY2IC01MDMgMzU3IC01MTJDMzU0IC01MTUgMzUzIC01MTQgMzM4IC01MDhDMzMwIC01MDQgMzE4IC00OTkgMzExIC00OThDMzA1IC00OTcgMjk4IC00OTQgMjk1IC00OTJDMjkyIC00ODkgMjg4IC00ODggMjgzIC00ODhDMjc5IC00ODggMjczIC00ODcgMjcwIC00ODZDMjY3IC00ODUgMjY2IC00ODUgMjY2IC00ODZDMjY2IC00ODcgMjY0IC00ODggMjYyIC00ODhDMjU5IC00ODggMjUxIC00OTkgMjUxIC01MDVDMjUxIC01MTAgMjU5IC01MjQgMjYzIC01MjdDMjY1IC01MjggMjcwIC01MzAgMjc1IC01MzBDMjc5IC01MzEgMjg1IC01MzQgMjg4IC01MzdDMjkzIC01NDEgMjk3IC01NDMgMzA2IC01NDRDMzE1IC01NDYgMzE5IC01NDcgMzI3IC01NTNDMzM4IC01NjIgMzQ4IC01NzYgMzQ5IC01ODRDMzUyIC02MDEgMzUzIC02MzAgMzUyIC02MzdDMzUxIC02NDIgMzQ5IC02NTMgMzQ4IC02NjNDMzQ2IC02NzMgMzQyIC02ODUgMzM4IC02OTRDMzMxIC03MTAgMzMxIC03MTcgMzM5IC03MjZDMzQ0IC03MzIgMzQ4IC03MzMgMzU1IC03MjhDMzU3IC03MjYgMzYyIC03MjQgMzY1IC03MjRDMzcyIC03MjQgMzc1IC03MjIgMzc3IC03MTVDMzc3IC03MTIgMzgwIC03MDggMzgzIC03MDVDMzg3IC03MDAgMzg4IC02OTggMzg5IC02ODZDMzg5IC02NzcgMzkxIC02NzEgMzkzIC02NjZDMzk1IC02NjMgMzk4IC02NTUgMzk4IC02NDlDMzk5IC02NDMgNDAxIC02MzMgNDAzIC02MjZDNDEwIC02MDIgNDA3IC01NzkgMzk1IC01NTZDMzg0IC01MzUgMzgwIC01MjUgMzgxIC01MjNDMzgzIC01MTcgMzg3IC01MTMgMzk3IC01MTFDNDAyIC01MDkgNDA3IC01MDYgNDA5IC01MDRDNDEzIC00OTcgNDE1IC00NzcgNDE2IC00MzZDNDE2IC00MDAgNDE1IC0zOTYgNDEyIC0zODVDNDA0IC0zNjMgNDAyIC0zNjAgMzc1IC0zNDdDMzY1IC0zNDIgMzU4IC0zMzcgMzU3IC0zMzZDMzU2IC0zMzQgMzU2IC0zMjkgMzU2IC0zMjVDMzU2IC0zMjEgMzU1IC0zMTUgMzU0IC0zMTJDMzUyIC0zMDkgMzUxIC0yOTYgMzUxIC0yNzRDMzUxIC0yNTUgMzUxIC0yMjkgMzUxIC0yMTVDMzUxIC0yMDAgMzUxIC0xODcgMzUyIC0xODZDMzU1IC0xODEgMzY1IC0xNzggMzcxIC0xNzlDMzczIC0xODAgMzc3IC0xODIgMzc4IC0xODVDMzg2IC0xOTcgMzg5IC0yNzcgMzgyIC0yOTJDMzc5IC0yOTggMzc5IC0zMDAgMzgxIC0zMDhDMzg1IC0zMjMgMzk0IC0zMjYgNDA4IC0zMTdDNDEzIC0zMTQgNDE4IC0zMTIgNDE5IC0zMTJDNDIxIC0zMTIgNDI0IC0zMTAgNDI2IC0zMDhDNDMwIC0zMDQgNDMwIC0zMDMgNDI5IC0yOTRDNDI4IC0yODggNDI3IC0yNjUgNDI3IC0yNDJDNDI3IC0yMDMgNDI2IC0yMDAgNDIzIC0xOTNDNDIxIC0xODkgNDE4IC0xODAgNDE3IC0xNzNDNDE2IC0xNjYgNDE1IC0xNTkgNDE0IC0xNTdDNDExIC0xNTIgNDAxIC0xNDQgMzk4IC0xNDRDMzk3IC0xNDQgMzkzIC0xNDIgMzg4IC0xMzlDMzgzIC0xMzYgMzc3IC0xMzMgMzcxIC0xMzNDMzY2IC0xMzIgMzU5IC0xMzEgMzU2IC0xMjlMMzUxIC0xMjdMMzUwIC0xMDJDMzQ5IC03MiAzNDkgLTcxIDM2NCAtNzJDMzcwIC03MiAzNzggLTcxIDM4MiAtNzBDMzg2IC02OSAzOTQgLTY4IDQwMCAtNjhDNDA3IC02NyA0MTMgLTY2IDQxNiAtNjRDNDE4IC02MyA0MjMgLTYxIDQyNyAtNjFDNDM2IC02MSA0MzkgLTU2IDQzOCAtNDJDNDM3IC0yOSA0MzIgLTIzIDQyMSAtMjNDNDE2IC0yMyA0MTIgLTIyIDQwOSAtMTlDNDA0IC0xNSA0MDEgLTE1IDM4MiAtMTRDMzcwIC0xNCAzNTIgLTE0IDM0MiAtMTRaTTYyMCAtNTRDNjM0IC01NSA2NDggLTU2IDY1MiAtNTZDNjU4IC01NyA2NjEgLTU4IDY3MSAtNjhDNjc5IC03NiA2ODIgLTgwIDY4MyAtODVDNjg0IC04OCA2ODYgLTk1IDY4NyAtOTlDNjkxIC0xMDggNjkzIC0xMjMgNjkwIC0xMjVDNjkwIC0xMjYgNjg2IC0xMjUgNjgyIC0xMjRDNjc3IC0xMjIgNjY3IC0xMjAgNjU5IC0xMTlDNjQ3IC0xMTcgNjQzIC0xMTcgNjM3IC0xMTlDNjMxIC0xMjEgNjI5IC0xMjEgNjIzIC0xMThDNjE3IC0xMTYgNTc0IC0xMTIgNTQ2IC0xMTFDNTQwIC0xMTEgNTM0IC0xMTAgNTMzIC0xMTBDNTMyIC0xMTAgNTI5IC0xMDcgNTI4IC0xMDRDNTI1IC05OCA1MjUgLTk3IDUyNyAtOTFDNTI5IC04OCA1MzUgLTgwIDU0MCAtNzRDNTQ5IC02NSA1NTMgLTYyIDU2NCAtNThDNTcxIC01NiA1NzggLTUzIDU4MCAtNTJDNTgyIC01MSA1ODYgLTUxIDU4OSAtNTFDNTkyIC01MiA2MDYgLTUzIDYyMCAtNTRaTTMwMSAtMTQ1QzMwMSAtMTc4IDMwMyAtMjEwIDMwNCAtMjE4QzMwNiAtMjM4IDMwNiAtMjQ5IDMwMiAtMjU4QzI5NiAtMjcxIDI5MCAtMjczIDI4NyAtMjYxQzI3NiAtMjIwIDI3NCAtMjA2IDI3NyAtMTU4QzI3OCAtMTIzIDI3OSAtMTE2IDI4MyAtMTA0QzI4OCAtODkgMjkxIC04NCAyOTcgLTg1QzMwMCAtODYgMzAwIC05MCAzMDEgLTE0NVpNNTY3IC0xNDlDNTc0IC0xNDkgNTkwIC0xNTAgNjAyIC0xNTBDNjE1IC0xNTEgNjI2IC0xNTIgNjMxIC0xNTRDNjQxIC0xNTcgNjQ4IC0xNTcgNjUxIC0xNTRDNjU1IC0xNDkgNjYwIC0xNDkgNjY2IC0xNTNDNjY5IC0xNTUgNjc0IC0xNTcgNjc4IC0xNTdDNjg3IC0xNTcgNjkyIC0xNjIgNjkyIC0xNzNDNjkyIC0xNzcgNjkzIC0xODYgNjk0IC0xOTFDNjk3IC0yMDEgNjk3IC0yMDIgNjkzIC0yMDdMNjkwIC0yMTJMNjY1IC0yMTFDNjM3IC0yMTEgNTkzIC0yMDggNTY3IC0yMDVDNTU2IC0yMDQgNTM5IC0yMDQgNTI5IC0yMDRDNTA2IC0yMDMgNTAyIC0yMDIgNTA0IC0xOTNDNTA1IC0xODkgNTA2IC0xNzggNTA3IC0xNjhDNTA4IC0xNTggNTA5IC0xNDkgNTEwIC0xNDhDNTExIC0xNDYgNTE2IC0xNDYgNTMzIC0xNDdDNTQ1IC0xNDggNTYwIC0xNDggNTY3IC0xNDlaTTU2OCAtMjQ1QzU4NCAtMjQ2IDYwMSAtMjQ3IDYwNCAtMjQ4QzYwOCAtMjQ5IDYyMyAtMjUwIDY0MCAtMjUwQzY4MiAtMjUwIDY5MSAtMjUxIDY5NSAtMjU2QzY5NyAtMjU4IDY5OCAtMjYxIDY5NyAtMjY0QzY5NiAtMjY5IDY4NiAtMjc3IDY3OSAtMjc5QzY3NiAtMjgwIDY2NiAtMjg1IDY1NyAtMjkxQzY0NyAtMjk2IDYzOCAtMzAxIDYzNSAtMzAxQzYzMiAtMzAxIDYyNiAtMzA2IDYxNCAtMzE3TDU5OCAtMzMzTDU5MSAtMzI3QzU4NyAtMzIzIDU4MiAtMzE5IDU4MCAtMzE3QzU3OCAtMzE1IDU3NCAtMzEzIDU3MSAtMzExQzU2OCAtMzA5IDU2MyAtMzA1IDU2MCAtMzAyQzU1NyAtMjk4IDU1MSAtMjk1IDU0NyAtMjkzQzU0NCAtMjkyIDUzNyAtMjg5IDUzMiAtMjg2QzUyOCAtMjgzIDUyMSAtMjgwIDUxNyAtMjgwQzUxMyAtMjc5IDUxMCAtMjc3IDUwOSAtMjc1QzUwNiAtMjcwIDUwNSAtMjUwIDUwNyAtMjQ1QzUwOSAtMjQxIDUwNSAtMjQxIDU2OCAtMjQ1Wk01MzMgLTMzMEM1MzYgLTMzNCA1NDEgLTMzOCA1NDUgLTM0MEM1NTEgLTM0MyA1NTQgLTM0NiA1NTggLTM1NUM1NjAgLTM2MSA1NjYgLTM2OSA1NzAgLTM3NEw1NzggLTM4Mkw1NzcgLTQwMkM1NzYgLTQxMyA1NzQgLTQyMyA1NzMgLTQyNUM1NzIgLTQyNiA1NjkgLTQyNyA1NjYgLTQyN0M1NjIgLTQyNyA1NjAgLTQyNSA1NTcgLTQyMEM1NTUgLTQxNiA1NTMgLTQxNCA1NTEgLTQxNUM1NDQgLTQxOCA1MzggLTQxMSA1MzUgLTM5N0M1MzUgLTM5NCA1MzEgLTM4NSA1MjggLTM3OUM1MjMgLTM3MSA1MjEgLTM2NCA1MjAgLTM1NUM1MTkgLTM0NyA1MTcgLTMzOCA1MTcgLTMzNUM1MTUgLTMyMSA1MjYgLTMxOCA1MzMgLTMzMFpNNTA5IC00OTRDNTA4IC00OTUgNTA3IC01MDAgNTA3IC01MDVDNTA2IC01MTAgNTA0IC01MTYgNTAyIC01MTlDNTAwIC01MjIgNDk4IC01MjggNDk3IC01MzNDNDk2IC01MzcgNDk0IC01NDUgNDkyIC01NDlDNDg1IC01NjEgNDgzIC01NzMgNDgzIC01OTNDNDg0IC02MDkgNDg1IC02MTMgNDg5IC02MjBDNDkzIC02MjggNDkzIC02MzEgNDkzIC02NDBDNDkyIC02NDYgNDkyIC02NTYgNDkzIC02NjFDNDkzIC02NjYgNDk0IC02ODEgNDk0IC02OTJDNDk0IC03MTIgNDkzIC03MTUgNDg5IC03MjRDNDgyIC03MzcgNDgyIC03NDMgNDkwIC03NTBDNDk0IC03NTUgNDk4IC03NTYgNTAyIC03NTZDNTExIC03NTYgNTIzIC03NDggNTMzIC03MzdDNTQ3IC03MjEgNTQ5IC03MDcgNTQzIC02NzZDNTQxIC02NjQgNTM5IC02NTEgNTM4IC02NDdDNTM3IC02NDMgNTM1IC02MjUgNTM1IC02MDZMNTM0IC01NzJMNTQwIC01NDhDNTQ2IC01MjYgNTQ2IC01MjQgNTQ0IC01MTdDNTQyIC01MTIgNTM5IC01MDUgNTM1IC01MDBDNTI5IC00OTIgNTI4IC00OTIgNTIwIC00OTJDNTE1IC00OTIgNTEwIC00OTMgNTA5IC00OTRaTTU5OCAtNDk5QzU5MSAtNTAyIDU3OCAtNTIxIDU3MiAtNTM3QzU3MCAtNTQyIDU2NyAtNTUwIDU2NSAtNTU1QzU2MSAtNTYzIDU2MSAtNTYzIDU2MyAtNTkzQzU2NCAtNjE0IDU2NiAtNjI3IDU2OCAtNjMyQzU4MCAtNjY1IDU4OSAtNzI1IDU4NCAtNzQ1QzU4MyAtNzU0IDU4NSAtNzYwIDU5MCAtNzYwQzU5MSAtNzYwIDU5OCAtNzU4IDYwNSAtNzU1QzYxNCAtNzUyIDYxOCAtNzQ5IDYyMCAtNzQ1QzYyMiAtNzQyIDYyNyAtNzM3IDYzMCAtNzM1QzYzNyAtNzMwIDYzNyAtNzE5IDYzMCAtNzA5QzYyNyAtNzA0IDYyNSAtNjk5IDYyNCAtNjg4QzYyMyAtNjc5IDYyMSAtNjY2IDYxOSAtNjU3QzYxNyAtNjQ3IDYxNSAtNjM1IDYxNSAtNjE4QzYxNSAtNTg4IDYxOCAtNTQxIDYyMCAtNTM0QzYyMyAtNTI4IDYyMyAtNTE1IDYyMCAtNTEwQzYxNiAtNTAyIDYwNSAtNDk2IDU5OCAtNDk5Wk02OTAgLTUwM0M2ODYgLTUwNiA2NzUgLTUyNyA2NzUgLTUzMkM2NzUgLTUzNCA2NzIgLTU0MCA2NjggLTU0NkM2NjUgLTU1MyA2NjIgLTU2MCA2NjIgLTU2MkM2NjIgLTU2NSA2NjAgLTU3MCA2NTggLTU3NUM2NTUgLTU4MiA2NTQgLTU4NSA2NTUgLTYxMkM2NTUgLTYzMSA2NTYgLTY0NiA2NTggLTY1MkM2NjUgLTY4MiA2NzEgLTcyMyA2NzEgLTc0NkM2NzEgLTc1NSA2NzMgLTc1OCA2ODEgLTc1OEM2OTIgLTc1OCA3MDAgLTc1NSA3MDYgLTc0N0M3MTEgLTc0MCA3MTIgLTczOSA3MTEgLTcyNUM3MTEgLTcxNyA3MTAgLTY5OCA3MDkgLTY4MkM3MDggLTY2MiA3MDggLTY0OCA3MDkgLTYzNkM3MTAgLTYyNyA3MTIgLTYwNiA3MTIgLTU5MEM3MTQgLTU2MyA3MTQgLTU2MCA3MTggLTU1NEM3MjcgLTU0MCA3MjkgLTUyNCA3MjUgLTUxMkM3MjIgLTUwNCA3MTkgLTUwMyA3MDUgLTUwMUM2OTYgLTUwMSA2OTMgLTUwMSA2OTAgLTUwM1oiLz4KICAgICAgPC9nPgogICAgPC9nPgogIDwvZz4KPC9zdmc+Cg==">
+      <img class="inverse" alt="" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNjQgNzYiIGZpbGw9Im5vbmUiPgogIDwhLS0gVGFwZXJlZCBmb3VudGFpbi1wZW4gY2FsbGlncmFwaGljIFRhby5TIC0tPgogIDxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDQsIDYpIj4KICAgIDxwYXRoIGQ9Ik0xMCAyMSBDMzggMTEuNSwgNzYgOC41LCAxMDggMTMuNSBDMTA5LjUgMTMuOCwgMTA5IDE1LjgsIDEwNy4yIDE1LjkgQzc2IDEyLjYsIDM5IDE1LjUsIDExLjggMjMuNiBDOS42IDI0LjIsIDguNiAyMS44LCAxMCAyMSBaIiBmaWxsPSIjRUFGMUYyIi8+CiAgICA8cGF0aCBkPSJNNTEgMTQuNSBDNDYuNSAzMCwgMzkgNDUsIDMyIDU0LjUgQzMxLjIgNTUuNiwgMzMuNCA1Ni42LCAzNC42IDU1LjIgQzQyLjQgNDUuNSwgNTAuMiAzMC41LCA1NC40IDE0LjggWiIgZmlsbD0iI0VBRjFGMiIvPgogICAgPHBhdGggZD0iTTc0IDM3LjUgQzY2LjUgMzYuMiwgNTguNSA0NC41LCA2MiA1MC41IEM2NS44IDU1LjUsIDc2LjIgNDguMiwgODAuNSAzNy41IEM3OS41IDQ1LjgsIDgwLjggNTEuOCwgODYuOCA1MC44IEM5Mi4yIDQ5LjgsIDk2LjUgNDMuMiwgMTAxIDM4LjggQzk2LjIgNDYuOCwgOTkuNSA1My41LCAxMDcuNSA1MS44IEMxMTUuMiA1MC4yLCAxMTkgNDEuOCwgMTE0LjIgMzcgQzExMCAzMy44LCAxMDMuNSAzNi44LCAxMDEgMzkuOCIgc3Ryb2tlPSIjRUFGMUYyIiBzdHJva2Utd2lkdGg9IjIuNjUiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPgogICAgPGNpcmNsZSBjeD0iMTI3IiBjeT0iNDkuNSIgcj0iMy4xIiBmaWxsPSIjREJBMTU0Ii8+CiAgICA8cGF0aCBkPSJNMTY0IDE5LjUgQzE1NCAxNC4yLCAxNDEuNSAxOS4yLCAxNDIgMjggQzE0Mi41IDM2LjgsIDE2MyAzNiwgMTYzIDQ2LjUgQzE2MyA1NS4yLCAxNDYuNSA1OCwgMTM3LjUgNTMuMiBDMTUzIDU5LCAxNzkgNTMuNSwgMjAyIDQ2LjUiIHN0cm9rZT0iI0VBRjFGMiIgc3Ryb2tlLXdpZHRoPSIyLjgiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPgogIDwvZz4KICA8IS0tIFoxIFNodW93ZW4gWGlhb3podWFuIFRpZ2h0LUZyYW1lIFZlcnRpY2FsIFNlYWwgKOiIqi/pgZMpIC0tPgogIDxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDIyMiwgMTApIHNjYWxlKDAuMjQ1KSI+CiAgICA8cmVjdCB4PSI0IiB5PSI0IiB3aWR0aD0iMTE2IiBoZWlnaHQ9IjIyOCIgcng9IjYiIHN0cm9rZT0iI0RCQTE1NCIgc3Ryb2tlLXdpZHRoPSI1LjgiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz4KICAgIDxnIGZpbGw9IiNEQkExNTQiPgogICAgICA8ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSgxMiwgMTEpIHNjYWxlKDAuMTg3NiwgMC4xMzc4KSB0cmFuc2xhdGUoLTIzNCwgNzYyKSI+CiAgICAgICAgPHBhdGggZD0iTTQ5NyAtNEM0OTUgLTcgNDkzIC04IDQ5MiAtOEM0OTEgLTggNDg4IC0xMCA0ODYgLTExQzQ4NCAtMTMgNDgzIC0xNSA0ODQgLTI4QzQ4NCAtNDYgNDg4IC02NSA0OTIgLTc0QzQ5OCAtODYgNTA0IC0xMjYgNTA1IC0xNTdDNTA1IC0xNjcgNTA2IC0xNzUgNTA4IC0xNzhDNTA5IC0xODEgNTEwIC0xODkgNTEwIC0yMDZDNTExIC0yMTkgNTExIC0yMzUgNTEyIC0yNDFDNTEzIC0yNTkgNTE0IC0zMjIgNTEzIC0zNTVDNTEyIC0zNzAgNTEyIC0zODUgNTEzIC0zODdDNTE0IC0zODkgNTEzIC0zOTMgNTEyIC0zOTdDNTExIC00MDEgNTEwIC00MDUgNTExIC00MDdDNTEzIC00MTMgNTEzIC00MjAgNTEwIC00MjFDNTA5IC00MjEgNTA1IC00MjAgNTAxIC00MThDNDk0IC00MTMgNDgzIC00MTAgNDczIC00MTBDNDY2IC00MTAgNDY1IC00MTAgNDYxIC00MTZDNDU5IC00MTkgNDU2IC00MjMgNDU0IC00MjVDNDUxIC00MjggNDQ3IC00MzcgNDQ3IC00NDJDNDQ3IC00NDUgNDQ4IC00NDcgNDUzIC00NDlDNDU2IC00NTEgNDU5IC00NTMgNDYwIC00NTVDNDYwIC00NTYgNDYzIC00NTkgNDY3IC00NjBDNDcwIC00NjIgNDc1IC00NjYgNDc3IC00NjhDNDc5IC00NzEgNDg1IC00NzQgNDkwIC00NzdDNDk0IC00NzkgNDk5IC00ODMgNTAxIC00ODdDNTAzIC00OTAgNTA2IC00OTMgNTA5IC00OTRDNTEyIC00OTUgNTIwIC01MDMgNTI4IC01MTFDNTM2IC01MTggNTQ0IC01MjYgNTQ3IC01MjdDNTQ5IC01MjkgNTU1IC01MzQgNTU5IC01MzlDNTY0IC01NDUgNTcwIC01NTIgNTczIC01NTVDNTc5IC01NjAgNTgwIC01NjEgNTgwIC01NzFDNTgwIC01NzcgNTgxIC01ODkgNTgyIC01OThDNTg3IC02NDAgNTg3IC02NTIgNTg2IC02NzlMNTg1IC03MDdMNTgwIC03MTFDNTczIC03MTYgNTczIC03MjQgNTgyIC03MzFDNTg3IC03MzYgNTg5IC03MzcgNTk1IC03MzZDNTk5IC03MzUgNjEwIC03MzQgNjE4IC03MzRDNjI4IC03MzMgNjM1IC03MzIgNjM2IC03MzBDNjM3IC03MjkgNjM5IC03MTggNjM5IC03MDVDNjQwIC02ODUgNjQwIC02ODAgNjM2IC02NjRDNjMwIC02MzkgNjI4IC02MTcgNjI5IC01OTRDNjMwIC01NzUgNjMwIC01NzUgNjM1IC01NzBDNjM4IC01NjcgNjQzIC01NjEgNjQ1IC01NTdDNjQ4IC01NTMgNjUzIC01NDggNjU2IC01NDZDNjYwIC01NDQgNjY0IC01MzkgNjY2IC01MzdDNjY4IC01MzQgNjc0IC01MjggNjgwIC01MjVDNjg2IC01MjEgNjkzIC01MTUgNjk2IC01MTFDNjk5IC01MDcgNzA1IC01MDIgNzEwIC01MDBDNzE1IC00OTggNzIwIC00OTUgNzIxIC00OTNDNzIyIC00OTIgNzI1IC00ODkgNzI4IC00ODhDNzMxIC00ODcgNzM2IC00ODMgNzQwIC00NzlDNzQ0IC00NzYgNzQ5IC00NzIgNzUyIC00NzJDNzU0IC00NzEgNzU4IC00NjcgNzYxIC00NjNDNzY2IC00NTcgNzY3IC00NTUgNzY3IC00NDNDNzY3IC00MzEgNzY0IC00MjIgNzYyIC00MjFDNzYxIC00MjEgNzU1IC00MjEgNzQ4IC00MjFDNzMyIC00MjAgNzIxIC00MjMgNzE1IC00MzBDNzEyIC00MzMgNzA5IC00MzUgNzA3IC00MzVDNzAyIC00MzUgNjk3IC00MzggNjkyIC00NDRDNjgzIC00NTQgNjc0IC00NTEgNjczIC00MzhDNjcyIC00MzQgNjcxIC00MjQgNjcwIC00MTVDNjY5IC00MDYgNjY4IC0zNzAgNjY4IC0zMzVDNjY4IC0yNzkgNjY5IC0yNzAgNjcyIC0yNTVDNjc0IC0yNDcgNjc1IC0yMzIgNjc2IC0yMjNDNjc3IC0xOTkgNjgwIC0xNzAgNjgzIC0xNDZDNjg1IC0xMjcgNjg5IC01MCA2ODkgLTI3QzY4OSAtMTUgNjg2IC0xMSA2NzIgLTVDNjYyIC0xIDY1OCAtMiA2NDggLTExQzY0MyAtMTUgNjQyIC0xOCA2NDAgLTI3QzYzOSAtMzMgNjM4IC00MSA2MzggLTQ1QzYzOCAtNDkgNjM3IC01NiA2MzUgLTYwQzYzMyAtNjcgNjMzIC03MiA2MzQgLTg3QzYzNSAtMTA5IDYzNSAtMTM3IDYzNCAtMTc5QzYzMyAtMjA4IDYzMiAtMjE3IDYyNyAtMjcyQzYyNiAtMjg3IDYyNCAtMzA0IDYyNCAtMzExQzYyNCAtMzE5IDYyNCAtMzI0IDYyMiAtMzI1QzYxOSAtMzI3IDU2NiAtMzI1IDU2MiAtMzIzQzU1OSAtMzIxIDU1OCAtMzAwIDU2MSAtMjg3QzU2MiAtMjc5IDU2MyAtMjczIDU2MiAtMjY5QzU2MCAtMjYxIDU1NSAtMTkyIDU1NCAtMTY4QzU1NCAtMTU3IDU1MyAtMTQ2IDU1MSAtMTQxQzU1MCAtMTM2IDU0OCAtMTI0IDU0NiAtMTE1QzU0NSAtMTA1IDU0MyAtOTIgNTQxIC04NkM1MzkgLTc5IDUzNyAtNjggNTM3IC02MUM1MzYgLTQ0IDUzMCAtMjYgNTIwIC0xMkM1MTMgLTEgNTEyIDAgNTA3IDBDNTAzIDAgNTAwIC0xIDQ5NyAtNFpNMjc4IC04NUMyNzUgLTg5IDI3MiAtOTMgMjcyIC05NEMyNzEgLTk1IDI3MiAtMTAwIDI3NSAtMTA3QzI4MyAtMTI3IDI4OCAtMTM0IDI5NCAtMTM3QzI5OCAtMTM5IDMwMyAtMTQzIDMwNiAtMTQ3QzMwOSAtMTUwIDMxMyAtMTU0IDMxNiAtMTU2QzMyNiAtMTYxIDMzNiAtMTY5IDM1MSAtMTg0QzM2OSAtMjAxIDM4MSAtMjE3IDM4NCAtMjI2QzM4NSAtMjMwIDM4OCAtMjM2IDM5MSAtMjQwQzM5NCAtMjQ0IDM5NiAtMjQ3IDM5NiAtMjQ4QzM5NiAtMjQ4IDM5OSAtMjU0IDQwMiAtMjYxQzQwNyAtMjczIDQwOCAtMjczIDQwOCAtMzAwQzQwOCAtMzUxIDQwOCAtMzYwIDQwNSAtMzYyQzQwMiAtMzY1IDM5NCAtMzU4IDM4MiAtMzQwQzM3NyAtMzMyIDM3MSAtMzI1IDM2OSAtMzIzQzM2NSAtMzIwIDM1MCAtMzAyIDM1MCAtMzAwQzM1MCAtMzAwIDM0NSAtMjkzIDMzOCAtMjg2QzMzMSAtMjc5IDMyNCAtMjcwIDMyMSAtMjY3QzMxOSAtMjY0IDMxNCAtMjYxIDMxMiAtMjYwQzMwOSAtMjU5IDMwNCAtMjU1IDI5OSAtMjUyQzI5NSAtMjQ4IDI4OCAtMjQyIDI4NCAtMjQwQzI3NiAtMjM1IDI1MiAtMjMxIDI1MSAtMjMzQzI1MCAtMjM0IDI0OCAtMjM1IDI0NyAtMjM2QzI0MSAtMjM4IDIzNCAtMjUxIDIzNCAtMjU5QzIzNCAtMjY1IDIzNSAtMjY3IDIzOSAtMjcwQzI0MiAtMjcxIDI0NSAtMjc2IDI0NyAtMjgwQzI1MiAtMjkxIDI1OCAtMjk2IDI2NSAtMjk2QzI2NyAtMjk2IDI3MiAtMzAwIDI3NiAtMzA0QzI4MSAtMzA4IDI4NSAtMzExIDI4NyAtMzExQzI4OCAtMzExIDI5MyAtMzE2IDI5OCAtMzIyQzMwOCAtMzMzIDMxNCAtMzM5IDMyNCAtMzQ4QzMzMSAtMzU1IDM0NiAtMzc0IDM1MSAtMzgzQzM1OSAtMzk3IDM2MyAtNDA0IDM3MCAtNDEwQzM3OCAtNDE4IDM3OSAtNDI0IDM3NCAtNDMwQzM3MiAtNDMyIDM2OCAtNDQwIDM2NSAtNDQ3QzM1OSAtNDU5IDM1OSAtNDYxIDM1OCAtNDc4QzM1OCAtNDg4IDM1NyAtNDk3IDM1NiAtNDk4QzM1NSAtNDk5IDM0OCAtNTAwIDM0MSAtNTAyQzMzMiAtNTA0IDMyNSAtNTA2IDMyMSAtNTA5QzMxOCAtNTEyIDMxMyAtNTE1IDMxMCAtNTE3QzMwMyAtNTIxIDI5MyAtNTMxIDI4OCAtNTQxQzI3OSAtNTU5IDI3NiAtNTkzIDI4MSAtNjM1QzI4MiAtNjQ2IDI4MyAtNjYxIDI4MyAtNjY2QzI4MyAtNjc1IDI4NCAtNjc4IDI4OCAtNjgyQzI5MSAtNjg1IDI5NCAtNjkwIDI5NyAtNjkzQzMwMCAtNjk4IDMwMCAtNjk4IDMxNCAtNjk2QzMyNyAtNjk1IDMyNyAtNjk1IDMzNSAtNjg3QzM0OCAtNjczIDM0OSAtNjYyIDMzOSAtNjUyQzMzNyAtNjQ5IDMzMyAtNjQyIDMzMSAtNjM2QzMyNyAtNjI2IDMyNiAtNjIxIDMyNiAtNjA4QzMyNiAtNTkwIDMzMCAtNTc0IDMzNCAtNTY5QzMzNiAtNTY2IDMzOSAtNTY1IDM0NyAtNTY1TDM1NyAtNTY1TDM2MiAtNTc4QzM2NSAtNTg1IDM2NyAtNTkyIDM2OCAtNTk1QzM2OSAtNTk4IDM3MSAtNjA3IDM3NCAtNjE1QzM4NCAtNjQ3IDM4NiAtNjUzIDM4NiAtNjU5QzM4NiAtNjYzIDM4OCAtNjY3IDM5MSAtNjcyQzM5NCAtNjc2IDM5NiAtNjgxIDM5NiAtNjgyQzM5NiAtNjg0IDM5OCAtNjg4IDQwMCAtNjkzQzQwMiAtNjk4IDQwNCAtNzA0IDQwNCAtNzA3QzQwNCAtNzEwIDQwNiAtNzE1IDQwNyAtNzE5QzQwOCAtNzIyIDQwOSAtNzI3IDQwOSAtNzMxQzQwOSAtNzM4IDQxMyAtNzQ0IDQyMSAtNzQ4QzQyNCAtNzUwIDQyOSAtNzU0IDQzMiAtNzU2QzQzOSAtNzYyIDQ0NyAtNzYxIDQ1NCAtNzU1QzQ1NyAtNzUzIDQ2MSAtNzQ5IDQ2MyAtNzQ4QzQ2OCAtNzQ2IDQ3NCAtNzM1IDQ3NSAtNzI2QzQ3NiAtNzE5IDQ3NSAtNzE4IDQ3MSAtNzEyQzQ2OCAtNzA4IDQ2NSAtNzA0IDQ2NSAtNzAzQzQ2NSAtNzAyIDQ2NCAtNzAwIDQ2MiAtNjk5QzQ2MSAtNjk4IDQ1OCAtNjkzIDQ1NiAtNjg5QzQ1NCAtNjg0IDQ1MiAtNjgxIDQ0OCAtNjc5QzQ0MyAtNjc4IDQ0MSAtNjc1IDQ0MCAtNjcxQzQzOSAtNjY3IDQzNiAtNjYxIDQzNCAtNjU3QzQzMiAtNjU0IDQzMCAtNjQ5IDQzMCAtNjQ3QzQzMCAtNjQ0IDQyOCAtNjM5IDQyNiAtNjM0QzQyMyAtNjI5IDQyMSAtNjIyIDQyMCAtNjE4QzQxOSAtNjE0IDQxNyAtNjA4IDQxNiAtNjA0QzQxNCAtNjAxIDQxMyAtNTk0IDQxMiAtNTg4QzQxMSAtNTgzIDQxMCAtNTc1IDQwOCAtNTcyQzQwNSAtNTY0IDQwNSAtNTU3IDQwOSAtNTU1QzQxMSAtNTU1IDQyMyAtNTUzIDQzNSAtNTUzQzQ1NyAtNTUxIDQ1OSAtNTUxIDQ2NSAtNTQ2QzQ3MiAtNTQxIDQ3OSAtNTMwIDQ3OSAtNTIzQzQ3OSAtNTIxIDQ3NyAtNTE3IDQ3NSAtNTE1QzQ3MyAtNTEzIDQ3MSAtNTA5IDQ2OSAtNTA2TDQ2NiAtNTAwTDQzOSAtNTAwQzQwNiAtNTAwIDQwNSAtNTAwIDQwNyAtNDg3QzQwNyAtNDc5IDQwOSAtNDcxIDQxMyAtNDYyQzQxNSAtNDYwIDQxOCAtNDU3IDQyMSAtNDU2QzQyNiAtNDU1IDQyOCAtNDUzIDQzMCAtNDQ3QzQzMSAtNDQzIDQzNCAtNDM3IDQzNSAtNDM1QzQzOCAtNDMwIDQ0NyAtNDA1IDQ1MyAtMzgxQzQ1NSAtMzcxIDQ1NyAtMzYxIDQ1NyAtMzUyQzQ1NyAtMzQzIDQ1OCAtMzM4IDQ2MCAtMzM0QzQ2MyAtMzI5IDQ2MyAtMzI5IDQ2MCAtMzIwQzQ1OCAtMzEzIDQ1NiAtMzAzIDQ1NSAtMjg4QzQ1NCAtMjY5IDQ1MiAtMjYzIDQ0OSAtMjU2QzQ0NyAtMjUyIDQ0NCAtMjQ1IDQ0MyAtMjQxQzQ0MiAtMjM2IDQ0MCAtMjMxIDQzOSAtMjMwQzQzOCAtMjI4IDQzNiAtMjIzIDQzNiAtMjE5QzQzNCAtMjA5IDQyNyAtMTkxIDQyMiAtMTg2QzQyMCAtMTg0IDQxNyAtMTgwIDQxNSAtMTc3QzQxNCAtMTc0IDQwNyAtMTY2IDQwMSAtMTYwQzM3NSAtMTMzIDM1OCAtMTE2IDM1MiAtMTA5QzM0OSAtMTA0IDM0NSAtMTAxIDM0MSAtMTAxQzMzOCAtMTAwIDMzMSAtOTcgMzI2IC05NEMzMjAgLTkxIDMxMyAtODggMzEwIC04N0MzMDcgLTg3IDMwMiAtODQgMjk5IC04MkMyOTYgLTc5IDI5MiAtNzggMjg4IC03OEMyODMgLTc4IDI4MiAtNzkgMjc4IC04NVpNNTg2IC0zNzdDNTkyIC0zNzkgNjA4IC0zODIgNjIyIC0zODRDNjI2IC0zODUgNjMwIC0zODYgNjMxIC0zODhDNjMyIC0zODkgNjMzIC00MDUgNjMzIC00MjRDNjMzIC00NDMgNjMzIC00NjUgNjMzIC00NzRDNjM0IC00OTIgNjM1IC00OTEgNjE4IC01MDFDNjA2IC01MDkgNjA2IC01MDkgNTkxIC00OTdDNTg2IC00OTQgNTgwIC00ODkgNTc3IC00ODdDNTc0IC00ODUgNTY5IC00ODAgNTY1IC00NzZMNTYwIC00NjhMNTU5IC00MjVDNTU4IC0zODMgNTU4IC0zODEgNTYyIC0zNzhDNTY1IC0zNzQgNTc4IC0zNzMgNTg2IC0zNzdaIi8+CiAgICAgIDwvZz4KICAgICAgPGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMTIsIDEyMSkgc2NhbGUoMC4xODc2LCAwLjEzNjUpIHRyYW5zbGF0ZSgtMjM0LCA3NjIpIj4KICAgICAgICA8cGF0aCBkPSJNNTU0IC01QzU0OSAtOSA1NDQgLTExIDU0MCAtMTFDNTMxIC0xMSA1MjIgLTE1IDUxMiAtMjRDNTA3IC0yOSA1MDMgLTMyIDUwMiAtMzJDNTAxIC0zMiA0OTkgLTM1IDQ5NyAtMzhDNDk2IC00MSA0OTEgLTQ2IDQ4OCAtNDlDNDgwIC01NyA0NzAgLTg1IDQ2OCAtMTA2QzQ2NyAtMTE0IDQ2NCAtMTIzIDQ2MyAtMTI3QzQ2MCAtMTMzIDQ1OSAtMTQwIDQ1NyAtMTcyQzQ1NCAtMjMyIDQ1NiAtMjcwIDQ2MyAtMjg5QzQ2NSAtMjkzIDQ2NyAtMzA1IDQ2NyAtMzE4QzQ2OCAtMzMyIDQ2OSAtMzQxIDQ3MSAtMzQ1QzQ3MiAtMzQ4IDQ3NCAtMzU2IDQ3NCAtMzYzQzQ3NSAtMzk0IDQ3NyAtNDA0IDQ4MSAtNDEyQzQ4NCAtNDE3IDQ4NiAtNDIxIDQ4NiAtNDIzQzQ4NiAtNDI1IDQ5MyAtNDM0IDUwNCAtNDQ3QzUwNyAtNDQ5IDUxMiAtNDUyIDUxNiAtNDUzQzUyMSAtNDU0IDUyOCAtNDU3IDUzMiAtNDU4QzUzOSAtNDYxIDU0OSAtNDYyIDU5NSAtNDYyQzY0NCAtNDYzIDY1MCAtNDYzIDY1OCAtNDY2QzY2OSAtNDcxIDY4NiAtNDcxIDcxNyAtNDY4QzczOCAtNDY2IDc0NCAtNDY0IDc1NSAtNDU1Qzc2NCAtNDQ3IDc2NyAtNDM4IDc2MiAtNDMyQzc2MSAtNDMwIDc1NyAtNDI1IDc1NSAtNDIxQzc0OSAtNDEzIDc0NSAtNDExIDczOCAtNDE1QzczMyAtNDE4IDcyOCAtNDE4IDcwMyAtNDE3QzY4MyAtNDE2IDY3MiAtNDE3IDY2OCAtNDE4QzY2NCAtNDIwIDY2MSAtNDIwIDY1NSAtNDE4QzY0OSAtNDE2IDY0NiAtNDE2IDY0MCAtNDE4QzYzNCAtNDIwIDYzMyAtNDIwIDYyOSAtNDE2QzYyNiAtNDEzIDYyNSAtNDEwIDYyNSAtMzk3QzYyNSAtMzgxIDYyOCAtMzczIDYzNCAtMzY3QzYzNiAtMzY2IDYzOCAtMzYzIDY0MCAtMzU5QzY0NCAtMzUwIDY0OSAtMzQ2IDY2NiAtMzM3QzY4NyAtMzI2IDY5MCAtMzI1IDY5NCAtMzM0QzY5NiAtMzQwIDY5NiAtMzQyIDY5NCAtMzU0QzY5MiAtMzYxIDY5MCAtMzcwIDY4OCAtMzczQzY4NCAtMzgxIDY4NSAtMzkyIDY5MCAtMzk2QzY5MyAtMzk4IDY5NyAtNDAwIDY5OCAtNDAwQzcwMyAtNDAwIDcxMiAtMzk1IDcxNCAtMzkxQzcxNSAtMzg5IDcyMCAtMzg3IDcyNiAtMzg1QzczMiAtMzg0IDczNyAtMzgyIDc0MCAtMzc5TDc0NCAtMzc0TDc0NSAtMzEwQzc0NiAtMjYzIDc0NyAtMjQzIDc0OSAtMjM1Qzc1MSAtMjMwIDc1MiAtMjIwIDc1MiAtMjE0Qzc1MiAtMjA4IDc1MyAtMTk5IDc1NCAtMTk0Qzc1NSAtMTg3IDc1NSAtMTgwIDc1MyAtMTY5Qzc1MCAtMTU1IDc1MCAtMTUwIDc1MiAtMTM2Qzc1NCAtMTIxIDc1NCAtMTE5IDc1MCAtMTExQzc0OCAtMTA2IDc0NiAtOTYgNzQ1IC04NUM3NDMgLTcwIDc0MiAtNjYgNzM1IC01MEM3MjcgLTM0IDcyNSAtMzMgNzEzIC0yNUM3MDEgLTE2IDY5OSAtMTYgNjc5IC0xMkM2NjcgLTExIDY1NCAtOCA2NDkgLTdDNjM5IC00IDU5NyAwIDU3NSAwQzU2MyAwIDU2MSAtMSA1NTQgLTVaTTM0MiAtMTRDMzI4IC0xNSAzMjEgLTE2IDMxOCAtMTlDMzE2IC0yMCAzMDUgLTIzIDI5NiAtMjVDMjc3IC0yOSAyNzMgLTMxIDI2OSAtNDFDMjY3IC00NSAyNjMgLTUwIDI2MCAtNTJDMjU2IC01NCAyNTMgLTU4IDI1MiAtNjFDMjUyIC02NCAyNDkgLTY5IDI0NiAtNzNDMjQxIC03OSAyNDEgLTgxIDI0MCAtOTlDMjM5IC0xMDkgMjM5IC0xNTAgMjQwIC0xODhDMjQyIC0yODcgMjQyIC0yODUgMjQ0IC0yOTFDMjQ3IC0yOTYgMjQ4IC0yOTYgMjU4IC0yOTdDMjcxIC0yOTggMjc5IC0yOTcgMjg2IC0yOTJDMjkyIC0yODcgMzAxIC0yODcgMzA0IC0yOTJDMzA1IC0yOTQgMzA1IC0zMDAgMzA0IC0zMDZDMzAyIC0zMjQgMjk2IC0zMjYgMjc1IC0zMTZDMjY4IC0zMTMgMjY2IC0zMTIgMjY2IC0zMTRDMjY2IC0zMTYgMjYzIC0zMTcgMjU2IC0zMTdDMjUwIC0zMTggMjQ1IC0zMTkgMjQ0IC0zMjBDMjQzIC0zMjEgMjQyIC0zMjYgMjQxIC0zMzBDMjQwIC0zNDIgMjQ0IC0zNDggMjU1IC0zNTJDMjYwIC0zNTQgMjY1IC0zNTYgMjY2IC0zNThDMjcxIC0zNjMgMjgzIC0zNjggMjk4IC0zNjlDMzA4IC0zNzAgMzE1IC0zNzIgMzIwIC0zNzVDMzI1IC0zNzggMzMzIC0zODAgMzM4IC0zODJDMzQ3IC0zODQgMzQ5IC0zODUgMzU3IC0zOTVDMzY4IC00MDcgMzcxIC00MTUgMzY2IC00MjNDMzYzIC00MjYgMzYyIC00MjcgMzU4IC00MjZDMzU1IC00MjUgMzQ5IC00MjQgMzQzIC00MjNDMzM4IC00MjMgMzMyIC00MjEgMzMwIC00MjBDMzI1IC00MTYgMzA5IC00MTEgMzAyIC00MTFDMjk4IC00MTEgMjg5IC00MDggMjgwIC00MDVDMjY4IC00MDEgMjYyIC00MDAgMjUxIC00MDBDMjM4IC00MDAgMjM3IC00MDAgMjM2IC00MDRDMjM0IC00MTEgMjM2IC00MjEgMjQwIC00MzFDMjQ0IC00MzkgMjQ1IC00MzkgMjU0IC00NDJDMjYwIC00NDQgMjY2IC00NDYgMjY3IC00NDdDMjcyIC00NTAgMjk3IC00NTcgMzA2IC00NTdDMzE1IC00NTcgMzE2IC00NTggMzIxIC00NjRDMzI2IC00NzAgMzI2IC00NzAgMzM0IC00NjlDMzQ0IC00NjggMzYwIC00NzIgMzY0IC00NzhDMzY5IC00ODUgMzY2IC01MDMgMzU3IC01MTJDMzU0IC01MTUgMzUzIC01MTQgMzM4IC01MDhDMzMwIC01MDQgMzE4IC00OTkgMzExIC00OThDMzA1IC00OTcgMjk4IC00OTQgMjk1IC00OTJDMjkyIC00ODkgMjg4IC00ODggMjgzIC00ODhDMjc5IC00ODggMjczIC00ODcgMjcwIC00ODZDMjY3IC00ODUgMjY2IC00ODUgMjY2IC00ODZDMjY2IC00ODcgMjY0IC00ODggMjYyIC00ODhDMjU5IC00ODggMjUxIC00OTkgMjUxIC01MDVDMjUxIC01MTAgMjU5IC01MjQgMjYzIC01MjdDMjY1IC01MjggMjcwIC01MzAgMjc1IC01MzBDMjc5IC01MzEgMjg1IC01MzQgMjg4IC01MzdDMjkzIC01NDEgMjk3IC01NDMgMzA2IC01NDRDMzE1IC01NDYgMzE5IC01NDcgMzI3IC01NTNDMzM4IC01NjIgMzQ4IC01NzYgMzQ5IC01ODRDMzUyIC02MDEgMzUzIC02MzAgMzUyIC02MzdDMzUxIC02NDIgMzQ5IC02NTMgMzQ4IC02NjNDMzQ2IC02NzMgMzQyIC02ODUgMzM4IC02OTRDMzMxIC03MTAgMzMxIC03MTcgMzM5IC03MjZDMzQ0IC03MzIgMzQ4IC03MzMgMzU1IC03MjhDMzU3IC03MjYgMzYyIC03MjQgMzY1IC03MjRDMzcyIC03MjQgMzc1IC03MjIgMzc3IC03MTVDMzc3IC03MTIgMzgwIC03MDggMzgzIC03MDVDMzg3IC03MDAgMzg4IC02OTggMzg5IC02ODZDMzg5IC02NzcgMzkxIC02NzEgMzkzIC02NjZDMzk1IC02NjMgMzk4IC02NTUgMzk4IC02NDlDMzk5IC02NDMgNDAxIC02MzMgNDAzIC02MjZDNDEwIC02MDIgNDA3IC01NzkgMzk1IC01NTZDMzg0IC01MzUgMzgwIC01MjUgMzgxIC01MjNDMzgzIC01MTcgMzg3IC01MTMgMzk3IC01MTFDNDAyIC01MDkgNDA3IC01MDYgNDA5IC01MDRDNDEzIC00OTcgNDE1IC00NzcgNDE2IC00MzZDNDE2IC00MDAgNDE1IC0zOTYgNDEyIC0zODVDNDA0IC0zNjMgNDAyIC0zNjAgMzc1IC0zNDdDMzY1IC0zNDIgMzU4IC0zMzcgMzU3IC0zMzZDMzU2IC0zMzQgMzU2IC0zMjkgMzU2IC0zMjVDMzU2IC0zMjEgMzU1IC0zMTUgMzU0IC0zMTJDMzUyIC0zMDkgMzUxIC0yOTYgMzUxIC0yNzRDMzUxIC0yNTUgMzUxIC0yMjkgMzUxIC0yMTVDMzUxIC0yMDAgMzUxIC0xODcgMzUyIC0xODZDMzU1IC0xODEgMzY1IC0xNzggMzcxIC0xNzlDMzczIC0xODAgMzc3IC0xODIgMzc4IC0xODVDMzg2IC0xOTcgMzg5IC0yNzcgMzgyIC0yOTJDMzc5IC0yOTggMzc5IC0zMDAgMzgxIC0zMDhDMzg1IC0zMjMgMzk0IC0zMjYgNDA4IC0zMTdDNDEzIC0zMTQgNDE4IC0zMTIgNDE5IC0zMTJDNDIxIC0zMTIgNDI0IC0zMTAgNDI2IC0zMDhDNDMwIC0zMDQgNDMwIC0zMDMgNDI5IC0yOTRDNDI4IC0yODggNDI3IC0yNjUgNDI3IC0yNDJDNDI3IC0yMDMgNDI2IC0yMDAgNDIzIC0xOTNDNDIxIC0xODkgNDE4IC0xODAgNDE3IC0xNzNDNDE2IC0xNjYgNDE1IC0xNTkgNDE0IC0xNTdDNDExIC0xNTIgNDAxIC0xNDQgMzk4IC0xNDRDMzk3IC0xNDQgMzkzIC0xNDIgMzg4IC0xMzlDMzgzIC0xMzYgMzc3IC0xMzMgMzcxIC0xMzNDMzY2IC0xMzIgMzU5IC0xMzEgMzU2IC0xMjlMMzUxIC0xMjdMMzUwIC0xMDJDMzQ5IC03MiAzNDkgLTcxIDM2NCAtNzJDMzcwIC03MiAzNzggLTcxIDM4MiAtNzBDMzg2IC02OSAzOTQgLTY4IDQwMCAtNjhDNDA3IC02NyA0MTMgLTY2IDQxNiAtNjRDNDE4IC02MyA0MjMgLTYxIDQyNyAtNjFDNDM2IC02MSA0MzkgLTU2IDQzOCAtNDJDNDM3IC0yOSA0MzIgLTIzIDQyMSAtMjNDNDE2IC0yMyA0MTIgLTIyIDQwOSAtMTlDNDA0IC0xNSA0MDEgLTE1IDM4MiAtMTRDMzcwIC0xNCAzNTIgLTE0IDM0MiAtMTRaTTYyMCAtNTRDNjM0IC01NSA2NDggLTU2IDY1MiAtNTZDNjU4IC01NyA2NjEgLTU4IDY3MSAtNjhDNjc5IC03NiA2ODIgLTgwIDY4MyAtODVDNjg0IC04OCA2ODYgLTk1IDY4NyAtOTlDNjkxIC0xMDggNjkzIC0xMjMgNjkwIC0xMjVDNjkwIC0xMjYgNjg2IC0xMjUgNjgyIC0xMjRDNjc3IC0xMjIgNjY3IC0xMjAgNjU5IC0xMTlDNjQ3IC0xMTcgNjQzIC0xMTcgNjM3IC0xMTlDNjMxIC0xMjEgNjI5IC0xMjEgNjIzIC0xMThDNjE3IC0xMTYgNTc0IC0xMTIgNTQ2IC0xMTFDNTQwIC0xMTEgNTM0IC0xMTAgNTMzIC0xMTBDNTMyIC0xMTAgNTI5IC0xMDcgNTI4IC0xMDRDNTI1IC05OCA1MjUgLTk3IDUyNyAtOTFDNTI5IC04OCA1MzUgLTgwIDU0MCAtNzRDNTQ5IC02NSA1NTMgLTYyIDU2NCAtNThDNTcxIC01NiA1NzggLTUzIDU4MCAtNTJDNTgyIC01MSA1ODYgLTUxIDU4OSAtNTFDNTkyIC01MiA2MDYgLTUzIDYyMCAtNTRaTTMwMSAtMTQ1QzMwMSAtMTc4IDMwMyAtMjEwIDMwNCAtMjE4QzMwNiAtMjM4IDMwNiAtMjQ5IDMwMiAtMjU4QzI5NiAtMjcxIDI5MCAtMjczIDI4NyAtMjYxQzI3NiAtMjIwIDI3NCAtMjA2IDI3NyAtMTU4QzI3OCAtMTIzIDI3OSAtMTE2IDI4MyAtMTA0QzI4OCAtODkgMjkxIC04NCAyOTcgLTg1QzMwMCAtODYgMzAwIC05MCAzMDEgLTE0NVpNNTY3IC0xNDlDNTc0IC0xNDkgNTkwIC0xNTAgNjAyIC0xNTBDNjE1IC0xNTEgNjI2IC0xNTIgNjMxIC0xNTRDNjQxIC0xNTcgNjQ4IC0xNTcgNjUxIC0xNTRDNjU1IC0xNDkgNjYwIC0xNDkgNjY2IC0xNTNDNjY5IC0xNTUgNjc0IC0xNTcgNjc4IC0xNTdDNjg3IC0xNTcgNjkyIC0xNjIgNjkyIC0xNzNDNjkyIC0xNzcgNjkzIC0xODYgNjk0IC0xOTFDNjk3IC0yMDEgNjk3IC0yMDIgNjkzIC0yMDdMNjkwIC0yMTJMNjY1IC0yMTFDNjM3IC0yMTEgNTkzIC0yMDggNTY3IC0yMDVDNTU2IC0yMDQgNTM5IC0yMDQgNTI5IC0yMDRDNTA2IC0yMDMgNTAyIC0yMDIgNTA0IC0xOTNDNTA1IC0xODkgNTA2IC0xNzggNTA3IC0xNjhDNTA4IC0xNTggNTA5IC0xNDkgNTEwIC0xNDhDNTExIC0xNDYgNTE2IC0xNDYgNTMzIC0xNDdDNTQ1IC0xNDggNTYwIC0xNDggNTY3IC0xNDlaTTU2OCAtMjQ1QzU4NCAtMjQ2IDYwMSAtMjQ3IDYwNCAtMjQ4QzYwOCAtMjQ5IDYyMyAtMjUwIDY0MCAtMjUwQzY4MiAtMjUwIDY5MSAtMjUxIDY5NSAtMjU2QzY5NyAtMjU4IDY5OCAtMjYxIDY5NyAtMjY0QzY5NiAtMjY5IDY4NiAtMjc3IDY3OSAtMjc5QzY3NiAtMjgwIDY2NiAtMjg1IDY1NyAtMjkxQzY0NyAtMjk2IDYzOCAtMzAxIDYzNSAtMzAxQzYzMiAtMzAxIDYyNiAtMzA2IDYxNCAtMzE3TDU5OCAtMzMzTDU5MSAtMzI3QzU4NyAtMzIzIDU4MiAtMzE5IDU4MCAtMzE3QzU3OCAtMzE1IDU3NCAtMzEzIDU3MSAtMzExQzU2OCAtMzA5IDU2MyAtMzA1IDU2MCAtMzAyQzU1NyAtMjk4IDU1MSAtMjk1IDU0NyAtMjkzQzU0NCAtMjkyIDUzNyAtMjg5IDUzMiAtMjg2QzUyOCAtMjgzIDUyMSAtMjgwIDUxNyAtMjgwQzUxMyAtMjc5IDUxMCAtMjc3IDUwOSAtMjc1QzUwNiAtMjcwIDUwNSAtMjUwIDUwNyAtMjQ1QzUwOSAtMjQxIDUwNSAtMjQxIDU2OCAtMjQ1Wk01MzMgLTMzMEM1MzYgLTMzNCA1NDEgLTMzOCA1NDUgLTM0MEM1NTEgLTM0MyA1NTQgLTM0NiA1NTggLTM1NUM1NjAgLTM2MSA1NjYgLTM2OSA1NzAgLTM3NEw1NzggLTM4Mkw1NzcgLTQwMkM1NzYgLTQxMyA1NzQgLTQyMyA1NzMgLTQyNUM1NzIgLTQyNiA1NjkgLTQyNyA1NjYgLTQyN0M1NjIgLTQyNyA1NjAgLTQyNSA1NTcgLTQyMEM1NTUgLTQxNiA1NTMgLTQxNCA1NTEgLTQxNUM1NDQgLTQxOCA1MzggLTQxMSA1MzUgLTM5N0M1MzUgLTM5NCA1MzEgLTM4NSA1MjggLTM3OUM1MjMgLTM3MSA1MjEgLTM2NCA1MjAgLTM1NUM1MTkgLTM0NyA1MTcgLTMzOCA1MTcgLTMzNUM1MTUgLTMyMSA1MjYgLTMxOCA1MzMgLTMzMFpNNTA5IC00OTRDNTA4IC00OTUgNTA3IC01MDAgNTA3IC01MDVDNTA2IC01MTAgNTA0IC01MTYgNTAyIC01MTlDNTAwIC01MjIgNDk4IC01MjggNDk3IC01MzNDNDk2IC01MzcgNDk0IC01NDUgNDkyIC01NDlDNDg1IC01NjEgNDgzIC01NzMgNDgzIC01OTNDNDg0IC02MDkgNDg1IC02MTMgNDg5IC02MjBDNDkzIC02MjggNDkzIC02MzEgNDkzIC02NDBDNDkyIC02NDYgNDkyIC02NTYgNDkzIC02NjFDNDkzIC02NjYgNDk0IC02ODEgNDk0IC02OTJDNDk0IC03MTIgNDkzIC03MTUgNDg5IC03MjRDNDgyIC03MzcgNDgyIC03NDMgNDkwIC03NTBDNDk0IC03NTUgNDk4IC03NTYgNTAyIC03NTZDNTExIC03NTYgNTIzIC03NDggNTMzIC03MzdDNTQ3IC03MjEgNTQ5IC03MDcgNTQzIC02NzZDNTQxIC02NjQgNTM5IC02NTEgNTM4IC02NDdDNTM3IC02NDMgNTM1IC02MjUgNTM1IC02MDZMNTM0IC01NzJMNTQwIC01NDhDNTQ2IC01MjYgNTQ2IC01MjQgNTQ0IC01MTdDNTQyIC01MTIgNTM5IC01MDUgNTM1IC01MDBDNTI5IC00OTIgNTI4IC00OTIgNTIwIC00OTJDNTE1IC00OTIgNTEwIC00OTMgNTA5IC00OTRaTTU5OCAtNDk5QzU5MSAtNTAyIDU3OCAtNTIxIDU3MiAtNTM3QzU3MCAtNTQyIDU2NyAtNTUwIDU2NSAtNTU1QzU2MSAtNTYzIDU2MSAtNTYzIDU2MyAtNTkzQzU2NCAtNjE0IDU2NiAtNjI3IDU2OCAtNjMyQzU4MCAtNjY1IDU4OSAtNzI1IDU4NCAtNzQ1QzU4MyAtNzU0IDU4NSAtNzYwIDU5MCAtNzYwQzU5MSAtNzYwIDU5OCAtNzU4IDYwNSAtNzU1QzYxNCAtNzUyIDYxOCAtNzQ5IDYyMCAtNzQ1QzYyMiAtNzQyIDYyNyAtNzM3IDYzMCAtNzM1QzYzNyAtNzMwIDYzNyAtNzE5IDYzMCAtNzA5QzYyNyAtNzA0IDYyNSAtNjk5IDYyNCAtNjg4QzYyMyAtNjc5IDYyMSAtNjY2IDYxOSAtNjU3QzYxNyAtNjQ3IDYxNSAtNjM1IDYxNSAtNjE4QzYxNSAtNTg4IDYxOCAtNTQxIDYyMCAtNTM0QzYyMyAtNTI4IDYyMyAtNTE1IDYyMCAtNTEwQzYxNiAtNTAyIDYwNSAtNDk2IDU5OCAtNDk5Wk02OTAgLTUwM0M2ODYgLTUwNiA2NzUgLTUyNyA2NzUgLTUzMkM2NzUgLTUzNCA2NzIgLTU0MCA2NjggLTU0NkM2NjUgLTU1MyA2NjIgLTU2MCA2NjIgLTU2MkM2NjIgLTU2NSA2NjAgLTU3MCA2NTggLTU3NUM2NTUgLTU4MiA2NTQgLTU4NSA2NTUgLTYxMkM2NTUgLTYzMSA2NTYgLTY0NiA2NTggLTY1MkM2NjUgLTY4MiA2NzEgLTcyMyA2NzEgLTc0NkM2NzEgLTc1NSA2NzMgLTc1OCA2ODEgLTc1OEM2OTIgLTc1OCA3MDAgLTc1NSA3MDYgLTc0N0M3MTEgLTc0MCA3MTIgLTczOSA3MTEgLTcyNUM3MTEgLTcxNyA3MTAgLTY5OCA3MDkgLTY4MkM3MDggLTY2MiA3MDggLTY0OCA3MDkgLTYzNkM3MTAgLTYyNyA3MTIgLTYwNiA3MTIgLTU5MEM3MTQgLTU2MyA3MTQgLTU2MCA3MTggLTU1NEM3MjcgLTU0MCA3MjkgLTUyNCA3MjUgLTUxMkM3MjIgLTUwNCA3MTkgLTUwMyA3MDUgLTUwMUM2OTYgLTUwMSA2OTMgLTUwMSA2OTAgLTUwM1oiLz4KICAgICAgPC9nPgogICAgPC9nPgogIDwvZz4KPC9zdmc+Cg==">
+    </div>
+    <nav aria-label="作者与作品">
+      <button type="button" role="link" id="author-link">航道 Tao.S<svg aria-hidden="true"><use href="#out-icon"/></svg></button>
+      <button type="button" role="link" id="github-link">GitHub<svg aria-hidden="true"><use href="#out-icon"/></svg></button>
+    </nav>
+  </div>
+  <p id="link-status" role="status"></p>
+</footer>
+<script>
+  const byId = id => document.getElementById(id);
+  const rounds = document.querySelector("ol");
+  const chat = byId("chat");
+  const toolFilter = byId("tool-filter");
+  const search = byId("search");
+  const pause = byId("pause");
+  const startRecording = byId("start-recording");
+  const stopRecording = byId("stop-recording");
+  const confirmation = byId("stop-confirm");
+  const refresh = byId("refresh");
+  const state = byId("state");
+  const message = byId("message");
+  const promptLabel = byId("prompt-label").textContent;
+  const formatTime = new Intl.DateTimeFormat("zh-CN", {hour: "2-digit", minute: "2-digit", hourCycle: "h23"});
+  const map = byId("map");
+  const mapView = byId("map-view");
+  const timelineView = byId("timeline-view");
+  const numberOf = row => String(row.number).padStart(2, "0");
+  const pageSize = 5;
+  let renderedDay, selectedRound, selectedPath;
+  let mapPage = 0;
+
+  const flags = {initial: "起始记录", overlap: "并发修改 · 归属待确认", interrupted: "已中断", external: "外部变化 · 来源未知",
+    manual: "手动记录", incomplete: "记录不完整"};
+  let data = null;
+  let reading = null;
+  let readId, checkAfterAction = false, rootChecks = 0;
+  let pollTimer;
+  let acting = false;
+  let disposed = false;
+  const requests = new Map();
+  let id = 0;
+  function teardown() {
+    disposed = true;
+    clearInterval(pollTimer);
+    for (const receive of requests.values()) receive({error: {message: "面板已关闭"}});
+    requests.clear();
+  }
+  window.addEventListener("pagehide", event => { if (!event.persisted) teardown(); });
+  function call(method, params) {
+    if (disposed) return Promise.reject(new Error("面板已关闭"));
+    const key = ++id;
+    return new Promise((resolve, reject) => {
+      const timer = setTimeout(() => {
+        requests.delete(key);
+        reject(new Error(params.name === "open_round" ? "未收到审阅窗口确认，请检查窗口或系统提示。" : "宿主未回复，请重新打开入口。"));
+      }, params.name === "open_round" ? 30000 : 60000);
+      requests.set(key, msg => {
+        clearTimeout(timer);
+        if (msg.error) reject(new Error(msg.error.message));
+        else resolve(msg.result);
+      });
+      window.parent.postMessage({jsonrpc: "2.0", id: key, method, params}, "*");
+    });
+  }
+  function applyContext(context) {
+    if (!context) return;
+    const root = document.documentElement;
+    const themeChanged = (context.theme === "light" || context.theme === "dark") && root.dataset.theme !== context.theme;
+    if (themeChanged) root.dataset.theme = context.theme;
+    const variables = context.styles?.variables;
+    if (!themeChanged && !variables) return;
+    for (const [key, name] of Object.entries({"--page": "--color-background-primary",
+      "--ink": "--color-text-primary", "--muted": "--color-text-secondary", "--line": "--color-border-tertiary"})) {
+      const value = variables?.[name];
+      if (value && CSS.supports("color", value)) root.style.setProperty(key, value);
+      else if (themeChanged) root.style.removeProperty(key);
+    }
+  }
+  window.addEventListener("message", event => {
+    if (event.source !== window.parent || event.data?.jsonrpc !== "2.0") return;
+    if (event.data.method === "ui/resource-teardown" && event.data.id != null) {
+      teardown();
+      window.parent.postMessage({jsonrpc: "2.0", id: event.data.id, result: {}}, "*");
+      return;
+    }
+    if (disposed) return;
+    if (event.data.method === "ui/notifications/host-context-changed") {
+      const context = event.data.params || {};
+      applyContext(context);
+      // Host context is a signal to ask again, never a trusted project path.
+      if (Object.keys(context).some(k => !["theme", "styles", "containerDimensions", "safeAreaInsets", "locale", "timeZone"].includes(k))) recheck();
+      return;
+    }
+    if (event.data.method === "ui/notifications/tool-input") {
+      recheck();
+      return;
+    }
+    const receive = requests.get(event.data.id);
+    if (receive && !event.data.method) {
+      requests.delete(event.data.id);
+      receive(event.data);
+    }
+  });
+  async function tool(name, args) {
+    const result = await call("tools/call", {name, arguments: args});
+    const text = result.content?.find(part => part.type === "text")?.text;
+    if (result.isError) throw new Error(text || "读取记录失败");
+    return JSON.parse(text);
+  }
+  function element(tag, text, style) {
+    const el = document.createElement(tag);
+    if (text) el.textContent = text;
+    if (style) el.className = style;
+    return el;
+  }
+
+  function icon(name) {
+    const ns = "http://www.w3.org/2000/svg";
+    const svg = document.createElementNS(ns, "svg");
+    const use = document.createElementNS(ns, "use");
+    use.setAttribute("href", "#" + name);
+    svg.setAttribute("aria-hidden", "true");
+    svg.append(use);
+    return svg;
+  }
+
+  function feedback(text, error = false) {
+    message.textContent = text;
+    message.dataset.error = String(error);
+  }
+
+  async function action(button, name, args, success) {
+    if (disposed || acting || document.documentElement.dataset.rechecking || !data && name !== "browse_history") return;
+    acting = true;
+    const context = data;
+    button.setAttribute("aria-busy", "true");
+    try {
+      if (reading) {
+        try { await reading; } catch { return; } // The read handles errors or supersession.
+      }
+      if (checkAfterAction || document.documentElement.dataset.rechecking ||
+          data?.project_id !== context?.project_id || data?.session_id !== context?.session_id) return;
+      if (name === "recording" && (data.awaiting_session || data.enabled !== context.enabled)) return;
+      feedback(name === "open_round" ? "正在打开独立审阅窗口…" : "正在处理…");
+      if (name === "recording") args.context = data.project_id + ":" + data.session_id;
+      const result = await tool(name, args);
+      if (disposed) return;
+      if (name === "open_round" && result.window_ready === true) {
+        feedback(args.path ? "已在独立窗口打开 " + args.path : "已打开独立审阅窗口。");
+      } else {
+        feedback(success);
+      }
+      return true;
+    } catch (error) {
+      if (!disposed) feedback(error.message, true);
+    } finally {
+      acting = false;
+      button.removeAttribute("aria-busy");
+      if (checkAfterAction) {
+        checkAfterAction = false;
+        loadRounds(true, true);
+      }
+    }
+  }
+
+  function sourceLabel(session, origin) {
+    if (!session) return "来源未知";
+    const label = session === data.session_id ? "当前聊天" : "聊天 · " + session.slice(-6);
+    if (origin === null) return "来源未知";
+    return origin === "antigravity" ? "Antigravity · " + label : origin === "codex" ? "Codex · " + label : label;
+  }
+
+  function matchesSource(row) {
+    const session = chat.value === "current" ? data.session_id : chat.value;
+    return (!toolFilter.value || row.tool === toolFilter.value) &&
+      (!chat.value || (session && row.session_id === session));
+  }
+
+  function pathIcon(path) {
+    return icon(/\.csv$/i.test(path) ? "table-icon" : "file-icon");
+  }
+
+  function pathText(path) {
+    const end = path.lastIndexOf("/") + 1;
+    const code = element("code");
+    if (end) code.append(element("span", path.slice(0, end), "parent"));
+    code.append(path.slice(end));
+    return code;
+  }
+
+  function changes(row) {
+    const order = {修改: 0, 新增: 1, 删除: 2};
+    return Object.entries(row.changes || {}).sort((a, b) => order[a[1]] - order[b[1]]);
+  }
+
+  function selectFile(row, path) {
+    selectedRound = row.id;
+    selectedPath = path;
+  }
+
+  function openFile(button, row, path) {
+    return action(button, "open_round", {round_id: row.id, path}, "已请求查看 " + path + "。");
+  }
+
+  const titleOf = row => row.display_title || row.name;
+  const contentLimit = (row, path) => Object.hasOwn(row.content_limits || {}, path)
+    ? row.content_limits[path].replace("A 页", "变更前").replace("B 页", "变更后") : "";
+
+  function renameRound(row) {
+    const dialog = byId("name-dialog"), input = byId("name-field"), error = byId("name-error");
+    const context = data.project_id + ":" + data.session_id;
+    byId("name-label").textContent = "编辑第 " + numberOf(row) + " 轮标题";
+    byId("name-default").hidden = !row.manual_title;
+    byId("name-cancel").onclick = () => dialog.close();
+    error.textContent = "";
+    input.value = titleOf(row);
+    async function save(name, button) {
+      if (context !== data?.project_id + ":" + data?.session_id || data.awaiting_session) {
+        dialog.close();
+        return;
+      }
+      const ok = await action(button, "rename_round", {
+        round_id: row.id, name, previous: row.manual_title, context
+      }, "已更新第 " + numberOf(row) + " 轮标题。");
+      if (!ok) {
+        error.textContent = message.textContent || "请稍后再试。";
+        return;
+      }
+      dialog.close();
+      await loadRounds(true);
+    }
+    byId("name-form").onsubmit = event => {
+      event.preventDefault();
+      const name = input.value.trim();
+      if (!name || [...name].length > 40) {
+        error.textContent = "请输入 1–40 个字。";
+        return;
+      }
+      return save(name, byId("name-save"));
+    };
+    byId("name-default").onclick = () => save("", byId("name-default"));
+    dialog.showModal();
+    input.select();
+  }
+
+  function renderRow(row, files, query, expanded) {
+    const item = element("li");
+    item.dataset.round = row.id;
+    const day = element("h2", "", "day");
+    item.append(day);
+    const entry = element("div", "", "entry");
+    item.append(entry);
+    const title = element("button", "", "title");
+    const number = numberOf(row);
+    title.append(element("span", number, "number"), element("strong", titleOf(row)));
+    if (row.captured_at) {
+      const date = new Date(row.captured_at);
+      if (Number.isFinite(date.getTime())) {
+        const time = element("time", formatTime.format(date));
+        time.title = date.toLocaleString("zh-CN");
+        title.append(time);
+      }
+    }
+    title.title = "在独立窗口查看本轮差异";
+    title.disabled = !row.checkpoint;
+    title.onclick = () => action(title, "open_round", {round_id: row.id}, "已请求打开「" + titleOf(row) + "」。");
+    entry.append(title);
+
+    const meta = element("div", "", "meta");
+    const canJump = row.session_id && row.tool !== "antigravity" && row.tool !== null;
+    const source = element(canJump ? "button" : "span", sourceLabel(row.session_id, row.tool), "source");
+    if (canJump) {
+      source.title = "回到原聊天 · " + row.session_id;
+      source.setAttribute("aria-label", "回到原聊天，" + source.textContent);
+      source.textContent += " ↗";
+      source.onclick = () => action(source, "open_chat", {round_id: row.id}, "已请求打开原聊天。");
+    }
+    meta.append(source);
+    entry.append(meta);
+    if (flags[row.status] && titleOf(row) !== flags[row.status]) meta.append(element("small", flags[row.status], "flag"));
+    if (!data.awaiting_session && typeof row.manual_title === "string") {
+      const edit = element("button", "改名", "rename");
+      edit.setAttribute("aria-label", "编辑第 " + number + " 轮标题");
+      edit.onclick = () => renameRound(row);
+      meta.append(edit);
+    }
+    const background = row.background && row.background !== titleOf(row) ? "任务背景　" + row.background : "";
+    const note = element("p", [background, row.note].filter(Boolean).join("\n"), "note");
+    if (note.textContent) entry.append(note);
+    if (!files.length) return item;
+
+    const toggle = element("button", "", "changes");
+    const arrow = element("button", "", "disclose");
+    arrow.append(icon("down-icon"));
+    for (const type of ["新增", "修改", "删除"]) {
+      const count = files.filter(([, state]) => state === type).length;
+      if (!count) continue;
+      const stat = element("span", "", type);
+      stat.textContent = type + " " + count;
+      toggle.append(stat);
+    }
+    const list = element("ul");
+    const showNote = element("button", "说明", "show-note");
+    showNote.onclick = () => {
+      note.hidden = !note.hidden;
+      showNote.setAttribute("aria-expanded", String(!note.hidden));
+    };
+    function disclose(open) {
+      entry.dataset.open = String(open);
+      list.hidden = !open;
+      note.hidden = true;
+      showNote.setAttribute("aria-expanded", "false");
+      for (const control of [toggle, arrow]) {
+        control.setAttribute("aria-expanded", String(open));
+        control.title = open ? "收起变更文件" : "展开变更文件";
+      }
+      arrow.setAttribute("aria-label", arrow.title + "，" + titleOf(row));
+      if (!open || list.childElementCount) return;
+      for (const [path, kind] of files) {
+        if (!path.toLowerCase().includes(query)) continue;
+        const line = element("li");
+        const file = element("button", "", "file");
+        const out = icon("out-icon");
+        out.setAttribute("class", "view");
+        const text = pathText(path);
+        const limit = contentLimit(row, path);
+        if (limit) {
+          text.append(element("small", "仅记录信息 · 未保存原文"));
+          file.title = limit;
+        }
+        file.append(pathIcon(path), text, element("span", kind, kind), out);
+        file.dataset.path = path;
+        file.setAttribute("aria-current", String(selectedRound === row.id && selectedPath === path));
+        file.setAttribute("aria-label", kind + " " + path + "，" + (limit || "查看差异"));
+        file.disabled = !row.checkpoint;
+        file.onclick = () => {
+          selectFile(row, path);
+          markTimeline();
+          return openFile(file, row, path);
+        };
+        line.append(file);
+        list.append(line);
+      }
+    }
+    item.disclose = disclose;
+    toggle.onclick = arrow.onclick = () => {
+      if (list.hidden) selectFile(row, files.find(([path]) => path.toLowerCase().includes(query))[0]);
+      disclose(list.hidden);
+      markTimeline();
+    };
+    meta.append(toggle);
+    if (note.textContent) meta.append(showNote);
+    const review = element("button", "查看本轮差异", "review");
+    review.append(icon("arrow-icon"));
+    review.disabled = title.disabled;
+    review.onclick = title.onclick;
+    entry.append(arrow, list, review);
+    disclose(expanded);
+    return item;
+  }
+
+  function renderRounds() {
+    const today = new Date();
+    renderedDay = today.toDateString();
+    if (!map.hidden) return renderMap();
+    const query = search.value.trim().toLowerCase();
+    const previous = new Map(Array.from(rounds.children, item => [item.dataset.round, item]));
+    const yesterday = new Date(today);
+    yesterday.setDate(today.getDate() - 1);
+    let lastDay;
+    let index = 0;
+    for (const row of data.rounds.slice().reverse()) {
+      if (!matchesSource(row)) continue;
+      const files = changes(row);
+      if (query && !files.some(([path]) => path.toLowerCase().includes(query))) continue;
+      let item = previous.get(row.id);
+      const key = JSON.stringify([row, query, data.session_id, !!data.awaiting_session]);
+      if (item?.rowKey !== key) {
+        const expanded = Boolean(query) || (!item && index === 0) || selectedRound === row.id || item?.querySelector(".changes")?.getAttribute("aria-expanded") === "true";
+        if (expanded && !selectedRound && files.length) selectFile(row, files.find(([path]) => path.toLowerCase().includes(query))[0]);
+        item = renderRow(row, files, query, expanded);
+        item.rowKey = key;
+      }
+      const date = new Date(row.captured_at || NaN);
+      const day = date.toDateString();
+      if (lastDay === day) delete item.dataset.day;
+      else item.dataset.day = day === renderedDay ? "今天" : day === yesterday.toDateString() ? "昨天" :
+        Number.isFinite(date.getTime()) ? date.toLocaleDateString("zh-CN", {dateStyle: "long"}) : "日期未知";
+      const heading = item.querySelector(".day");
+      if (item.dataset.day) {
+        heading.textContent = item.dataset.day;
+        if (day === renderedDay || day === yesterday.toDateString())
+          heading.append(element("small", (date.getMonth() + 1) + " 月 " + date.getDate() + " 日"));
+      }
+      lastDay = day;
+      if (item !== rounds.children[index]) rounds.insertBefore(item, rounds.children[index] || null);
+      if (item === previous.get(row.id)) previous.delete(row.id);
+      index++;
+    }
+    previous.forEach(item => item.remove());
+    byId("empty").textContent = index ? "" : data.rounds.length ? "没有符合筛选条件的轮次。" :
+      data.enabled ? "当前工程尚无轮次。完成有文件变更的任务后，这里会自动更新。" : "";
+  }
+
+  function resetViews() {
+    selectedRound = selectedPath = null;
+    mapPage = 0;
+    rounds.replaceChildren();
+    map.replaceChildren();
+    map.hidden = byId("views").hidden = true;
+    rounds.hidden = false;
+    mapView.setAttribute("aria-pressed", "false");
+    timelineView.setAttribute("aria-pressed", "true");
+  }
+
+  function markTimeline(reveal = false) {
+    for (const item of rounds.children) {
+      const active = item.dataset.round === selectedRound;
+      const list = item.querySelector("ul");
+      if (!list) continue;
+      if (active && reveal && list.hidden) item.disclose(true);
+      for (const line of list.children) {
+        const file = line.querySelector("button");
+        file.setAttribute("aria-current", String(active && file.dataset.path === selectedPath));
+      }
+    }
+  }
+
+  function mapRounds() {
+    return data.rounds.filter(matchesSource).reverse();
+  }
+
+  function pageForSelection(rows) {
+    const i = rows.findIndex(row => row.id === selectedRound);
+    return i < 0 ? 0 : Math.floor(i / pageSize);
+  }
+
+  function switchView(showMap) {
+    if (!data || showMap !== map.hidden) return;
+    timelineView.setAttribute("aria-pressed", String(!showMap));
+    mapView.setAttribute("aria-pressed", String(showMap));
+    rounds.hidden = showMap;
+    map.hidden = !showMap;
+    if (showMap) {
+      mapPage = pageForSelection(mapRounds());
+      renderMap();
+    } else {
+      renderRounds();
+      markTimeline(true);
+    }
+  }
+  timelineView.onclick = () => switchView(false);
+  mapView.onclick = () => switchView(true);
+
+  function mapState(row, path) {
+    if (Object.hasOwn(row.changes || {}, path)) return row.changes[path];
+    if (row.initial_paths?.includes(path)) return "初始";
+    const ranges = data.unchanged_ranges;
+    if (ranges && Object.hasOwn(ranges, path) && ranges[path].some(([a, b]) => a <= row.number && row.number <= b))
+      return "未变";
+    return "未记录";
+  }
+
+  function mark(kind) {
+    const symbol = element("i", kind === "初始" ? "初" : "", "mark " + kind);
+    symbol.setAttribute("aria-hidden", "true");
+    return symbol;
+  }
+
+  function renderMap(focusCell = false) {
+    const rows = mapRounds();
+    const query = search.value.trim().toLowerCase();
+    const history = new Map();
+    for (const row of rows) {
+      for (const [path] of changes(row)) {
+        if (!path.toLowerCase().includes(query)) continue;
+        if (!history.has(path)) history.set(path, []);
+        history.get(path).push(row);
+      }
+    }
+    const scrollTop = map.querySelector(".matrix")?.scrollTop || 0;
+    map.replaceChildren();
+    byId("empty").textContent = history.size ? "" : query ? "没有匹配的文件。" : "当前范围还没有文件变更。";
+    if (!history.size) return;
+    mapPage = Math.max(0, Math.min(mapPage, Math.ceil(rows.length / pageSize) - 1));
+    const page = rows.slice(mapPage * pageSize, (mapPage + 1) * pageSize).reverse();
+    const paths = [...history.keys()];
+    const names = new Set();
+    const duplicate = new Set();
+    for (const path of paths) {
+      const name = path.split("/").pop();
+      if (names.has(name)) duplicate.add(name);
+      names.add(name);
+    }
+
+    const heading = element("h2", "文件与轮次", "map-heading");
+    const range = numberOf(page[0]) + " – " + numberOf(page.at(-1));
+    function pageButton(direction, label, disabled) {
+      const button = element("button");
+      button.setAttribute("aria-label", label);
+      button.title = label;
+      button.append(icon("down-icon"));
+      button.disabled = disabled;
+      button.onclick = () => {
+        mapPage += direction;
+        renderMap(true);
+      };
+      return button;
+    }
+    heading.append(element("small", paths.length + " 个文件"),
+      pageButton(1, "更早轮次", (mapPage + 1) * pageSize >= rows.length),
+      element("span", range, "range"), pageButton(-1, "更新轮次", mapPage === 0));
+    const grid = element("div", "", "matrix");
+    const table = element("table");
+    table.setAttribute("aria-label", "文件与轮次，使用方向键切换单元格");
+    const head = element("thead"), titles = element("tr"), body = element("tbody");
+    titles.append(element("th", "文件名"));
+    for (const row of page) titles.append(element("th", numberOf(row)));
+    head.append(titles);
+    table.append(head, body);
+    grid.append(table);
+    const legend = element("div", "", "legend");
+    const details = element("div");
+    map.append(heading, grid, legend, details);
+    const cells = [];
+    let hasInitial = false;
+    let x = page.findIndex(row => row.id === selectedRound);
+    let y = paths.indexOf(selectedPath);
+    if (y < 0) {
+      y = 0;
+      x = page.indexOf(history.get(paths[0])[0]);
+    }
+    if (x < 0) x = page.length - 1;
+
+    function highlight(active) {
+      const cell = cells[y][x];
+      body.children[y].toggleAttribute("data-selected", active);
+      titles.children[x + 1].toggleAttribute("data-col", active);
+      for (const tr of body.children) tr.children[x + 1].toggleAttribute("data-col", active);
+      cell.setAttribute("aria-pressed", String(active));
+      cell.tabIndex = active ? 0 : -1;
+    }
+    function choose(i, j, keyboard = false) {
+      if (!cells[i]?.[j]) return;
+      highlight(false);
+      y = i;
+      x = j;
+      selectFile(page[x], paths[y]);
+      highlight(true);
+      renderEvents(details, history.get(selectedPath), selectedPath, page[x], rows);
+      if (keyboard) cells[y][x].focus();
+    }
+    paths.forEach((path, i) => {
+      const tr = element("tr"), th = element("th");
+      const label = element("button", "", "map-name");
+      const name = path.split("/").pop();
+      const text = element("span");
+      if (duplicate.has(name) && path !== name) {
+        text.className = "duplicate";
+        text.append(element("span", path.slice(0, -name.length), "parent"), element("span", name));
+      } else text.textContent = name;
+      label.append(pathIcon(path), text);
+      label.title = path;
+      label.setAttribute("aria-label", "选择 " + path);
+      label.onclick = () => choose(i, x);
+      th.append(label);
+      tr.append(th);
+      cells.push([]);
+      page.forEach((row, j) => {
+        const kind = mapState(row, path);
+        if (kind === "初始") hasInitial = true;
+        const td = element("td"), cell = element("button", "", "cell");
+        cell.dataset.round = row.id;
+        cell.dataset.number = String(row.number);
+        cell.dataset.path = path;
+        cell.dataset.kind = kind;
+        cell.title = path + " · 第 " + numberOf(row) + " 轮 · " + kind;
+        cell.setAttribute("aria-label", cell.title);
+        cell.setAttribute("aria-pressed", "false");
+        cell.tabIndex = -1;
+        cell.append(mark(kind));
+        cell.onclick = () => choose(i, j);
+        cell.onkeydown = event => {
+          const move = {ArrowUp: [i-1, j], ArrowDown: [i+1, j], ArrowLeft: [i, j-1], ArrowRight: [i, j+1]};
+          if (!Object.hasOwn(move, event.key)) return;
+          event.preventDefault();
+          choose(...move[event.key], true);
+        };
+        cells[i].push(cell);
+        td.append(cell);
+        tr.append(td);
+      });
+      body.append(tr);
+    });
+    for (const kind of ["新增", "修改", "删除", "未变", "未记录", ...(hasInitial ? ["初始"] : [])]) {
+      const label = element("span");
+      label.append(mark(kind), kind);
+      legend.append(label);
+    }
+    selectFile(page[x], paths[y]);
+    highlight(true);
+    grid.scrollTop = scrollTop;
+    renderEvents(details, history.get(selectedPath), selectedPath, page[x], rows);
+    if (focusCell) cells[y][x].focus();
+  }
+
+  function renderEvents(area, entries, path, selected, rows) {
+    const heading = element("div", "", "selected-path");
+    heading.append(pathIcon(path), pathText(path), element("small", entries.length + " 次变更"));
+    const list = element("div", "", "history");
+    area.replaceChildren(heading);
+    const limit = contentLimit(selected, path);
+    if (limit) area.append(element("p", limit, "map-limit"));
+    if (!entries.includes(selected)) {
+      const hint = "第 " + numberOf(selected) + " 轮 · " + mapState(selected, path) + "。请选择下方变更记录查看差异。";
+      area.append(element("p", hint, "map-hint"));
+    }
+    area.append(list);
+    for (const row of entries) {
+      const kind = row.changes[path];
+      const event = element("button", "", "event");
+      event.dataset.round = row.id;
+      event.dataset.number = String(row.number);
+      event.title = "查看第 " + numberOf(row) + (contentLimit(row, path) ? " 轮信息 · " : " 轮差异 · ") + titleOf(row) + " · " + sourceLabel(row.session_id, row.tool);
+      event.setAttribute("aria-current", String(row === selected));
+      const label = contentLimit(row, path) ? "未保存原文 · " + titleOf(row) : titleOf(row);
+      event.append(mark(kind), element("b", numberOf(row)), element("em", kind, kind), element("span", label));
+      const date = new Date(row.captured_at);
+      if (Number.isFinite(date.getTime())) event.append(element("time", formatTime.format(date)));
+      event.disabled = !row.checkpoint;
+      event.onclick = () => {
+        selectFile(row, path);
+        mapPage = pageForSelection(rows);
+        renderMap();
+        const next = map.querySelector(".history").children[entries.indexOf(row)];
+        next.focus();
+        return openFile(next, row, path);
+      };
+      list.append(event);
+    }
+    if (entries.includes(selected)) {
+      const open = element("button", "查看第 " + numberOf(selected) + (limit ? " 轮信息" : " 轮差异"), "map-open");
+      open.append(icon("out-icon"));
+      open.disabled = !selected.checkpoint;
+      open.onclick = () => openFile(open, selected, path);
+      area.append(open);
+    }
+  }
+
+  function renderSkipped() {
+    const list = byId("skipped-list");
+    const skipped = byId("skipped");
+    const files = Object.entries(data?.skipped || {});
+    skipped.hidden = !files.length;
+    byId("skipped-count").textContent = "已跳过 " + files.length + " 项";
+    list.replaceChildren();
+    if (!skipped.open) return;
+    for (const [path, reason] of files) {
+      const row = element("li");
+      row.append(element("code", path), element("span", reason));
+      list.append(row);
+    }
+  }
+
+  function recordingStatus(data, firstTask) {
+    if (data.historical_session) return ["unconfirmed", data.enabled ? "工程已开启 · 只读浏览" : "自动记录已关闭 · 只读浏览"];
+    if (!data.enabled) return ["off", data.rounds.length ? "自动记录已关闭" : "尚未开启自动记录"];
+    if (data.awaiting_session) return ["unconfirmed", "工程已开启 · 等待聊天标识"];
+    if (data.paused) return ["pending", "当前聊天已暂停"];
+    if (data.warning && !firstTask) return ["pending", "已开启 · 请检查提示"];
+    if (data.awaiting_end) return ["pending", "已收到任务 · 等待结束信号"];
+    if (firstTask) return ["pending", "已开启 · 等待任务"];
+
+    const saved = data.rounds[data.confirmed_round - 1];
+    if (data.rounds.at(-1)?.status === "external") return ["pending", "已开启 · 有变更待核对"];
+    if (!saved || saved.session_id !== data.session_id || !saved.turn_id) {
+      return ["unconfirmed", "已开启 · 本聊天暂无已确认记录"];
+    }
+    const number = String(saved.number).padStart(2, "0");
+    if (saved.status === "incomplete") return ["pending", "第 " + number + " 轮缺少结束信号 · 请核对变更"];
+    if (saved.status === "interrupted") return ["pending", "已开启 · 第 " + number + " 轮已中断"];
+    if (saved.status === "overlap") return ["pending", "已开启 · 第 " + number + " 轮归属待确认"];
+    if (saved.status !== "completed") return ["unconfirmed", "已开启 · 等待本聊天记录"];
+    const date = new Date(saved.captured_at);
+    const when = Number.isFinite(date.getTime()) ? date.toLocaleString("zh-CN", {
+      month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23"
+    }) : "";
+    return ["active", "本聊天最近保存第 " + number + " 轮" + (when ? " · " +
+      (date.toDateString() === new Date().toDateString() ? formatTime.format(date) : when) : "")];
+  }
+
+  function render(next) {
+    const changed = data?.project_id !== next.project_id || (!data?.awaiting_session && data?.session_id !== next.session_id) || data?.project !== next.project;
+    if (changed) {
+      if (byId("name-dialog").open) byId("name-dialog").close();
+      toolFilter.value = chat.value = search.value = "";
+      byId("skipped").open = false;
+      resetViews();
+      feedback("");
+    }
+    if (changed || data?.enabled !== next.enabled) {
+      byId("copy-status").textContent = "";
+      byId("chat-option").open = false;
+      showStopConfirmation(false);
+    }
+    data = next;
+    if (!data.rounds.length && !map.hidden) resetViews();
+    byId("prompt-label").textContent = promptLabel;
+    byId("browse-history").hidden = byId("waiting").hidden = true;
+    byId("hint").hidden = false;
+    byId("project").textContent = data.project;
+    byId("recording").hidden = false;
+    // 只替换历史库中固定的初始提示，其他警告原样显示。
+    const firstTask = data.warning === "等待下一次任务触发。请在 Codex 设置中核对钩子信任。" ||
+      data.warning === "等待下一次任务触发。请在 Antigravity 中核对插件和钩子。";
+    [state.dataset.mode, state.textContent] = recordingStatus(data, firstTask);
+    const warning = byId("warning");
+    warning.dataset.error = String(Boolean(data.warning) && !firstTask);
+    let hint = data.warning || "";
+    if (firstTask) {
+      hint = data.enabled && !data.paused && !data.awaiting_end
+        ? "下次任务结束时，如果文件有实际改动，会自动保存一轮。只聊天或撤销全部改动，不会新增轮次。"
+        : "";
+    }
+    if (data.historical_session)
+      hint = ["已按聊天显示历史，等待确认工程目录。", firstTask ? "" : hint].filter(Boolean).join(" ");
+    else if (data.awaiting_session && (!hint || firstTask))
+      hint = "已按工程目录显示历史。收到聊天标识后可操作记录开关和单聊暂停。";
+    if (data.storage_warning) {
+      warning.dataset.error = "true";
+      hint = [hint, data.storage_warning].filter(Boolean).join(" ");
+    }
+    if (warning.textContent !== hint) warning.textContent = hint;
+    startRecording.hidden = data.enabled || !!data.awaiting_session;
+    stopRecording.hidden = !data.enabled || !!data.awaiting_session;
+    pause.hidden = !data.enabled || !data.session_id || !!data.awaiting_session;
+    pause.title = data.paused ? "恢复当前聊天" : "暂停当前聊天";
+    pause.setAttribute("aria-label", pause.title);
+    pause.setAttribute("aria-pressed", String(Boolean(data.paused)));
+    byId("onboarding").hidden = data.enabled || !!data.awaiting_session;
+    renderSkipped();
+    byId("views").hidden = byId("filters").hidden = !data.rounds.length;
+
+    const selected = chat.value;
+    const sessions = new Map();
+    for (const row of data.rounds) {
+      if (row.session_id && row.session_id !== data.session_id && !sessions.has(row.session_id))
+        sessions.set(row.session_id, sourceLabel(row.session_id, row.tool) + " · " + titleOf(row));
+    }
+    chat.replaceChildren(new Option("全部聊天", ""));
+    if (!data.awaiting_session) chat.add(new Option("当前聊天", "current"));
+    for (const [session, label] of sessions) chat.add(new Option(label, session));
+    chat.value = selected === "current" || sessions.has(selected) ? selected : "";
+    if (!map.hidden) mapPage = pageForSelection(mapRounds());
+    renderRounds();
+  }
+
+  function clearProject(error) {
+    if (byId("name-dialog").open) byId("name-dialog").close();
+    data = null;
+    resetViews();
+    chat.replaceChildren();
+    toolFilter.value = "";
+    search.value = "";
+    byId("skipped").open = false;
+    renderSkipped();
+    showStopConfirmation(false);
+    byId("recording").hidden = byId("filters").hidden = pause.hidden = stopRecording.hidden = true;
+    byId("browse-history").hidden = false;
+    if (error) byId("project").textContent = "无法读取工程";
+    byId("empty").textContent = byId("warning").textContent = "";
+    byId("waiting").hidden = byId("onboarding").hidden = Boolean(error);
+    byId("hint").hidden = true;
+    byId("prompt-label").textContent = "如何开启自动记录";
+    byId("chat-option").open = false;
+    byId("copy-status").textContent = "";
+    feedback(error?.message || "", Boolean(error));
+  }
+
+  function recheck() {
+    if (disposed || refresh.disabled || document.hidden) return;
+    if (data) document.documentElement.dataset.rechecking = "true";
+    return loadRounds(true, true);
+  }
+  async function loadRounds(automatic = false, refreshProject = false) {
+    if (disposed) return;
+    if (reading) {
+      if (!refreshProject) return;
+      // A fresh request supersedes a slow read, never a write or a window launch.
+      requests.get(readId)?.({error: {message: "已重新检查工程"}});
+      requests.delete(readId);
+      reading = null;
+    }
+    if (acting) {
+      if (refreshProject) checkAfterAction = true;
+      return;
+    }
+    clearInterval(pollTimer);
+    if (refreshProject) rootChecks = 0;
+    const current = reading = tool("current_rounds", refreshProject ? {refresh: true} : {});
+    readId = id;
+    if (!automatic) refresh.setAttribute("aria-busy", "true");
+    let retry = 0;
+    try {
+      const next = await current;
+      if (disposed || current !== reading) return;
+      if (!next.checking_roots) rootChecks = 0;
+      else if (rootChecks < 3) {
+        if (data) document.documentElement.dataset.rechecking = "true";
+        retry = [120, 300, 700][rootChecks++];
+        return;
+      }
+      if (next.waiting_for_project) {
+        const waiting = byId("waiting");
+        if (waiting.hidden) clearProject();
+        else if (!automatic) feedback("");
+        byId("browse-history").hidden = false;
+        // Codex 有时附带默认等待文案。其他具体原因必须原样保留。
+        const reason = next.message === "收到工程目录后会自动显示历史。" ? "" : next.message || "";
+        byId("project").textContent = reason ? "等待连接项目" : "文件时光机";
+        if (waiting.dataset.reason !== reason) {
+          waiting.dataset.reason = reason;
+          if (reason) waiting.textContent = reason;
+          else {
+            const history = element("p", "开始对话后，将自动识别当前项目");
+            history.append(element("span", "并显示历史记录。"));
+            const recording = element("p", "已开启的项目无需重复开启。");
+            recording.append(element("span", "首次使用，请在修改文件前开启自动记录。"));
+            waiting.replaceChildren(history, recording);
+          }
+        }
+        return;
+      }
+      if (JSON.stringify(data) !== JSON.stringify(next)) render(next);
+      else if (renderedDay !== new Date().toDateString()) renderRounds();
+      if (!automatic) feedback("");
+    } catch (error) {
+      if (!disposed && current === reading) {
+        rootChecks = 0;
+        clearProject(error);
+      }
+    } finally {
+      if (current !== reading || disposed) return;
+      reading = null;
+      if (!retry) {
+        delete document.documentElement.dataset.rechecking;
+        refresh.removeAttribute("aria-busy");
+      }
+      // A slow host must get time to answer. Poll its pending request without
+      // replacing it unless the user or host explicitly asks to recheck.
+      const waiting = !byId("waiting").hidden || data?.awaiting_session || (data?.enabled && data.awaiting_end);
+      pollTimer = setInterval(() => { if (!document.hidden) loadRounds(true, !data && !rootChecks); }, retry || (waiting ? 2500 : 20000));
+    }
+  }
+
+  toolFilter.onchange = chat.onchange = search.oninput = () => {
+    mapPage = 0;
+    renderRounds();
+  };
+  function showStopConfirmation(show) {
+    confirmation.hidden = !show;
+    stopRecording.setAttribute("aria-expanded", String(show));
+    if (show) byId("cancel-stop").focus();
+  }
+  stopRecording.onclick = () => {
+    if (!acting && data?.enabled) showStopConfirmation(confirmation.hidden);
+  };
+  byId("cancel-stop").onclick = () => {
+    if (acting) return;
+    showStopConfirmation(false);
+    stopRecording.focus();
+  };
+  confirmation.onkeydown = event => {
+    if (event.key === "Escape") byId("cancel-stop").onclick();
+  };
+  async function setRecording(enable) {
+    if (!data || data.enabled === enable || acting || (!enable && confirmation.hidden)) return;
+    const button = enable ? startRecording : byId("confirm-stop");
+    if (await action(button, "recording", {action: enable ? "enable" : "disable"}, "")) {
+      await loadRounds();
+      if (data?.enabled === enable) (enable ? stopRecording : startRecording).focus();
+    }
+  }
+  startRecording.onclick = () => setRecording(true);
+  byId("confirm-stop").onclick = () => setRecording(false);
+  byId("copy-prompt").onclick = async () => {
+    const prompt = byId("prompt-text");
+    const status = byId("copy-status");
+    try {
+      await navigator.clipboard.writeText(prompt.textContent);
+      status.textContent = "已复制，请粘贴到当前聊天并发送。";
+    } catch {
+      status.textContent = "请按 ⌘C 手动复制指令。";
+      const selection = window.getSelection();
+      const range = document.createRange();
+      range.selectNodeContents(prompt);
+      selection.removeAllRanges();
+      selection.addRange(range);
+    }
+  };
+  for (const [id, url] of [["author-link", "https://github.com/Tao-of-Sailing"],
+                           ["github-link", "https://github.com/Tao-of-Sailing/file-time-machine"]]) {
+    const button = byId(id);
+    button.title = url;
+    button.onclick = async () => {
+      if (disposed) return;
+      const status = byId("link-status");
+      const address = element("code", url);
+      status.replaceChildren("正在请求打开…", address);
+      const result = await call("ui/open-link", {url}).catch(() => ({isError: true}));
+      if (disposed || address.parentNode !== status) return;
+      if (!result?.isError) return status.replaceChildren();
+      status.replaceChildren("未能打开，请复制网址到浏览器。", address);
+    };
+  }
+  byId("skipped").ontoggle = renderSkipped;
+  const browseHistory = byId("browse-history");
+  browseHistory.onclick = () => action(browseHistory, "browse_history", {}, "已打开只读历史。不会改变当前聊天的工程。");
+  refresh.onclick = () => loadRounds(false, true);
+  pause.onclick = async () => {
+    const command = data.paused ? "resume" : "pause";
+    if (await action(pause, "recording", {action: command}, "")) await loadRounds();
+  };
+  call("ui/initialize", {appInfo: {name: "file-time-machine", version: "2.2.0-preview.4"},
+    appCapabilities: {}, protocolVersion: "2026-01-26"}).then(result => {
+    if (disposed) return;
+    applyContext(result?.hostContext);
+    window.parent.postMessage({jsonrpc: "2.0", method: "ui/notifications/initialized"}, "*");
+    refresh.disabled = false;
+    loadRounds(false, true);
+    document.addEventListener("visibilitychange", recheck);
+    window.addEventListener("pageshow", event => { if (event.persisted) recheck(); });
+  }).catch(error => {
+    if (disposed) return;
+    byId("project").textContent = "连接失败";
+    feedback(error.message, true);
+  });
+</script>

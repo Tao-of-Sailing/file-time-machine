@@ -1,0 +1,7 @@
+{
+  "hooks": {
+    "UserPromptSubmit": [{"hooks": [{"type": "command", "command": "/bin/zsh -f \"$PLUGIN_ROOT/run\" --hook", "timeout": 30}]}],
+    "Stop": [{"hooks": [{"type": "command", "command": "/bin/zsh -f \"$PLUGIN_ROOT/run\" --hook", "timeout": 30}]}],
+    "Interrupt": [{"hooks": [{"type": "command", "command": "/bin/zsh -f \"$PLUGIN_ROOT/run\" --hook", "timeout": 3}]}]
+  }
+}

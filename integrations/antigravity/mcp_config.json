@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "history": {
+      "command": "/Applications/文件时光机.app/Contents/MacOS/ftm-review",
+      "args": [
+        "--antigravity-mcp"
+      ]
+    }
+  }
+}

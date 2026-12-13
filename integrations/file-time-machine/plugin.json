@@ -1,0 +1,13 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "file-time-machine",
+  "version": "2.2.0-preview.4",
+  "description": "在本机记录 Codex 开发任务，按轮次查看文件路径和内容差异。",
+  "author": {"name": "航道 Tao.S"},
+  "extensions": {"com.openai": {"interface": {
+    "displayName": "文件时光机",
+    "shortDescription": "自动记录项目任务，按聊天找文件和差异",
+    "category": "Productivity",
+    "defaultPrompt": "用文件时光机记录这轮开发，并在完成后列出改动。"
+  }}}
+}

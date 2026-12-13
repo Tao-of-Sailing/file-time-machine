@@ -1,0 +1,31 @@
+#!/bin/zsh -f
+set -eu
+project="${PWD:A}"
+cd -- "${0:A:h}"
+fail() { print -u2 "文件时光机：$1"; exit 1; }
+
+[[ -d ./native && ! -L ./native ]] || fail '原生组件目录不可用，请重新安装。'
+pilot=
+if [[ -e ./native/pilot-project || -L ./native/pilot-project ]]; then
+    [[ -f ./native/pilot-project && ! -L ./native/pilot-project ]] || fail '试用工程配置无效。'
+    IFS= read -r pilot < ./native/pilot-project || fail '无法读取试用工程配置。'
+    [[ -n "$pilot" ]] || fail '试用工程配置为空。'
+fi
+
+launch() {
+    local bin="./native/$1"
+    shift
+    [[ -f "$bin" && -x "$bin" && ! -L "$bin" ]] || fail "${bin:t} 不可用，请重新安装。"
+    exec "$bin" "$@"
+}
+if [[ "${1:-}" == --hook ]]; then
+    [[ -z "$pilot" ]] || launch ftm-hook --pilot "$pilot"
+    launch ftm-hook
+fi
+[[ -z "$pilot" || "$project" == "$pilot" ]] || fail '当前目录不在试用范围内。'
+if [[ "${1:-}" == --cli ]]; then
+    shift
+    launch ftm "$@"
+fi
+(( $# == 0 )) || fail '无效的启动参数。'
+launch ftm-mcp "$PWD" "$project"

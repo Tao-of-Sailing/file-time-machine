@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>文件时光机 · 本地审阅</title><link rel="stylesheet" href="book.css"><link rel="stylesheet" href="storage.css"><link rel="stylesheet" href="cleanup.css"></head>
+<body>
+<header><div id="project"></div><strong id="heading">项目线索</strong>
+<div id="badge"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="12" rx="2"/><path d="M7 10V7a5 5 0 0 1 10 0v3m-5 5v2"/></svg>本机只读<button id="more" aria-label="更多操作" title="更多操作">···</button></div></header>
+<section id="library" class="paper" hidden>
+  <aside>
+    <div class="library-mark">文件时光机　2.2</div>
+    <h2>跨 AI 项目记忆</h2>
+    <p id="totals"></p>
+    <div id="homeNav" hidden>
+      <button id="homePage" aria-pressed="true"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 5q4-2 9 0 5-2 9 0v15q-4-2-9 0-5-2-9 0zm9 0v15"/></svg>连接与历史</button>
+      <button id="storagePage" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 4 16 4 16 0V5M4 12c0 4 16 4 16 0"/></svg>存储管理</button>
+    </div>
+    <button id="chooseStore">打开已有记录…</button>
+    <div class="shore"><img class="whale" src="whale.png" alt=""><img class="signature" src="signature-primary.svg" alt="航道 Tao.S"></div>
+  </aside>
+  <article id="homePanel">
+    <div id="setup" class="connections"></div>
+    <div class="line"><h2>本机项目历史</h2><button id="refreshHome">刷新</button></div>
+    <div id="projects"></div>
+  </article>
+  <article id="storage" hidden>
+    <div class="line"><h2>存储管理</h2><button id="refreshStorage">刷新统计</button></div>
+    <div id="storageTabs" role="group" aria-label="存储工具">
+      <button data-page="overview">存储概览</button>
+      <button data-page="policy">存储策略</button>
+      <button data-page="deleted">已删除文件</button>
+      <button data-page="clean">空间清理</button>
+    </div>
+    <div id="storeControls"></div>
+    <div id="storePage"></div>
+  </article>
+</section>
+<main>
+<nav>
+<button id="traceTab"><svg viewBox="0 0 32 32"><path d="M28 10A13 13 0 1 0 26 24M16 7v10l8 4 5 3-1-6-4 3"/></svg>线索</button>
+<button id="compareTab"><svg viewBox="0 0 32 32"><path d="M1 4h13v24H1z M18 4h13v24H18z M4 11h7m10 0h7"/></svg>比较</button>
+</nav>
+<section id="trace" class="paper">
+<aside id="rounds"><div class="line"><h2>工作轮次</h2><button id="fold"></button></div><div id="roundList"></div>
+<div class="shore">
+<img class="whale" src="whale.png" width="2022" height="778" alt="">
+<button class="signature" role="link" data-brand="author" title="航道 Tao.S ↗"><img src="signature-primary.svg" width="264" height="76" alt="航道 Tao.S 的 GitHub 主页"></button>
+</div></aside>
+<article id="matrix">
+<div class="line"><h2>文件与轮次</h2><div class="segment" id="modes"><button>按路径</button><button>按文件</button></div></div>
+<div id="filters"></div>
+<div id="scroll"><div id="grid" role="grid" tabindex="0" aria-label="文件与轮次，方向键定位，回车查看差异"></div></div>
+<div id="legend"><span id="range"></span><span>·　未记录　 —　未变化　 ?　待核对</span></div>
+<div id="locations"></div>
+</article>
+<aside id="side"><section id="info"></section><div id="actions"><button id="diff" class="primary">查看内容差异　→</button>
+<div class="line">字号 <button id="size" aria-label="重置为 16 像素" title="重置字号"></button><button id="minus" aria-label="缩小字号">−</button><button id="plus" aria-label="放大字号">＋</button></div></div></aside>
+<div id="tabs"><button id="details"><svg viewBox="0 0 24 24"><path d="M5 2h9l5 5v15H5z M14 2v6h5M9 12h6m-6 4h6"/></svg>详情</button>
+<button id="preview"><svg viewBox="0 0 24 24"><path d="M1 12Q12 -4 23 12Q12 28 1 12Z"/><circle cx="12" cy="12" r="3"/></svg>预览</button></div>
+</section>
+<section id="compare" hidden>
+<aside id="filePane"><div id="files"></div><div id="filePath" hidden></div>
+<div class="shore">
+<img class="whale" src="whale.png" width="2022" height="778" alt="">
+<img class="signature" src="signature-primary.svg" width="264" height="76" alt="">
+</div></aside>
+<div id="desk">
+<div id="reading" hidden role="group" aria-label="阅读工具">
+  <div id="pictureHint" hidden><b></b><span>左侧 A　·　右侧 B　　拖动分界线查看变化</span></div>
+  <div id="differenceNav">
+    <button id="prevHunk" title="上一处差异（⇧ F7）" aria-label="上一处差异">‹ 上一处</button>
+    <output id="where" aria-live="polite"></output>
+    <button id="nextHunk" title="下一处差异（F7）" aria-label="下一处差异">下一处 ›</button>
+  </div>
+  <div id="textTools">
+    <button id="onlyChanges" aria-pressed="false" title="只看变化和前后各 3 行原文">只看变化</button>
+    <button id="wrap" aria-pressed="true" title="软换行不改变原文和行号">自动换行</button>
+    <div id="scale">
+      <button id="smaller" aria-label="缩小字号">−</button>
+      <button id="fontSize" title="重置为 16 像素" aria-label="重置为 16 像素">16</button>
+      <button id="larger" aria-label="放大字号">＋</button>
+    </div>
+  </div>
+  <button id="focusReading" aria-pressed="false" title="切换专注全屏，按 Esc 退出">
+    <svg aria-hidden="true" viewBox="0 0 20 20"><path d="M3 8V3h5m4 0h5v5m0 4v5h-5m-4 0H3v-5"/></svg><span>专注全屏</span>
+  </button>
+</div>
+<div id="sheets"></div>
+<div id="band" class="paper"><div><div class="line"><b>比较轮次</b><button id="versions">版本详情 ›</button></div>
+<div class="segment" id="ends"><button>A 左页</button><button>B 右页</button></div></div>
+<div id="rail"><div id="track" tabindex="0" aria-label="拖动书签，或用方向键选择，回车确认"></div></div></div></div>
+</section>
+</main>
+<footer id="status" role="status">正在校验历史记录…</footer>
+<dialog id="dialog"><form method="dialog"><button aria-label="关闭">×</button></form><div id="dialogBody"></div></dialog>
+<script src="app.js"></script><script src="library.js"></script><script src="storage.js"></script><script src="cleanup.js"></script><script src="trace.js"></script><script src="reading.js"></script><script src="compare.js"></script>
+</body></html>

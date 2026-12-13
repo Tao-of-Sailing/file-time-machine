@@ -1,0 +1,61 @@
+#manageCleanup{padding:8px 12px;color:#594536;font-weight:500}
+dialog.cleanup{
+  --danger:#a72f18;width:min(636px,94vw);max-height:calc(100vh - 36px);
+  padding:25px 36px 28px;border-radius:16px;background:linear-gradient(120deg,#fffcf7,#fffaf3);
+  font-size:17px;line-height:1.5;box-shadow:0 18px 52px #2c1a0938,0 3px 14px #351c100e
+}
+dialog.cleanup::backdrop{background:#2b1b1147}
+@media(min-height:750px){
+  dialog.cleanup{inset-block:clamp(53px,7vh,71px) 27px;max-height:calc(100vh - 100px)}
+}
+.cleanup>form button{position:relative;font-size:0;color:var(--copper);margin:-5px -9px 0 0;width:38px;height:38px;padding:0}
+.cleanup>form button::before,.cleanup>form button::after{content:"";position:absolute;inset:18px 8px;height:1.5px;background:currentColor;transform:rotate(45deg)}
+.cleanup>form button::after{transform:rotate(-45deg)}
+.cleanup h2{font:900 33px/1.32 var(--serif);letter-spacing:.04em;padding-right:34px}
+#cleanupTitle:focus{outline:0}
+.cleanup p{margin:9px 0 0;color:#685949}
+.cleanupModes{margin-top:23px}
+.cleanupOption{position:relative;border:1px solid transparent;border-radius:10px;padding:16px 20px}
+.cleanupOption+.cleanupOption{margin-top:3px}
+.cleanupOption:not(:has(input[type=radio]:checked))+.cleanupOption:not(:has(input[type=radio]:checked))::before{
+  position:absolute;content:"";top:-2px;left:0;right:0;height:1px;background:var(--rule)
+}
+.cleanupOption:hover{background:#a44a2009}
+.cleanupOption:has(input[type=radio]:checked){background:#fdf0e1;border-color:#cc733e}
+.cleanupOption:has(#clean-purge:checked){border-color:#b95640;background:#fff2ea}
+.cleanup label{display:flex;gap:10px;align-items:center;cursor:pointer}
+.cleanupOption>label{align-items:flex-start;gap:17px}
+.cleanupOption b{display:block;font-size:23px;line-height:1.25;font-weight:600}
+.cleanupOption b+span,.cleanupOption p{display:block;color:#685949;margin-top:5px}
+.cleanupOption p{font-size:15px;margin-left:39px}
+.cleanup .cleanupDanger,.cleanupOption:has(#clean-purge) b,.cleanup p[role=alert]{color:var(--danger)}
+.cleanup input{appearance:none;margin:0;cursor:pointer;width:22px;height:22px;flex:none;position:relative;border:1.4px solid #79583a;background:var(--paper);border-radius:4px}
+.cleanup input:focus-visible{outline-offset:3px}
+.cleanup input[type=radio]{border-radius:50%;margin-top:4px}
+.cleanup input:checked{border-color:var(--copper)}
+.cleanup input[type=radio]:checked::after{content:"";position:absolute;inset:4px;background:var(--copper);border-radius:50%}
+.cleanup input[type=checkbox]:checked{background:var(--copper)}
+.cleanup input[type=checkbox]:checked::after{position:absolute;content:"";left:6px;top:2px;width:6px;height:11px;border:solid white;border-width:0 2px 2px 0;transform:rotate(42deg)}
+.cleanupHosts{display:flex;gap:10px 28px;flex-wrap:wrap;margin:10px 0 0 45px;font-size:18px}
+.cleanupHosts:has(:disabled){opacity:.52}
+.cleanupHosts:has(:disabled) *{cursor:default}
+#cleanupHint:not(:empty){margin:8px 10px;color:#8d431e;font-size:15px;line-height:1.5}
+.cleanupActions{margin-top:24px;border-top:1px solid var(--rule);padding-top:23px;display:flex;align-items:center;justify-content:flex-end;gap:14px}
+.cleanupModes~.cleanupActions{margin-top:15px}
+.cleanupActions button{display:inline-flex;align-items:center;gap:8px;justify-content:center;min-width:102px;padding:8px 17px;min-height:44px;border:1px solid var(--copper);border-radius:8px;font-size:17px;color:#543721}
+.cleanupActions button.primary{color:#fff;font-weight:600;min-width:114px}
+.cleanupActions button.primary:disabled{color:#6a5e53;border-color:var(--rule)}
+.cleanupActions button.destructive:enabled{background:var(--danger);border-color:var(--danger)}
+.cleanupActions button.destructive:enabled:hover{background:#85200e}
+.cleanupActions svg[aria-hidden]{width:22px;height:22px;stroke-width:1.9}
+#resetConnections{color:var(--copper);padding:8px 6px;margin-right:auto;margin-left:-6px;border:0;gap:11px}
+#resetConnections svg{stroke-width:1.4}
+.cleanupPath{font-size:15px;background:#f6efe5;border-radius:9px;padding:13px 17px;margin:16px 0;line-height:1.6}
+.cleanupPath span{display:block;color:#625341;user-select:text}
+.cleanupPath span+b{display:block;margin-top:6px}
+.cleanupReview label{margin-top:16px}
+.cleanupReview .cleanupDanger{font-weight:600}
+@media(forced-colors:active){
+  .cleanup input{appearance:auto}
+  .cleanup input:checked::after{display:none}
+}
