@@ -34,7 +34,7 @@
 | 官方清单校验 | 隔离 `HOME`/`CODEX_HOME` 下执行 `agy plugin validate --strict --json integrations/antigravity`：**PASS**（`findings: []`）。 |
 | 双端合成协议接力 | `python3 -B tests/antigravity_desktop.py "$CARGO_TARGET_DIR/release/ftm-review"`：**PASS**（Codex → Antigravity → Codex 接力、前序、去重、纯讨论、暂停、改名与会话边界全通）。 |
 | 原生窗口与双上下文 | `python3 -B tests/panel_context.py "$mac_zip"`：**PASS**（`antigravity.google/conversation_id` 与 `threadId` 首帧、迟到目录、多根与歧义保护通过）。 |
-| 真实 WKWebView 窗口与实窗截图 | `python3 -B tests/desktop_views.py "$CARGO_TARGET_DIR/release/ftm-review" "$shots" browse book preferences panel`：**PASS**（4 组场景全部 `QA PASS`，实测 1280×820、1080×700、原生全屏 1470×923、350/512 侧栏与图片对照）；基于本次实窗截取生成 `docs/media/demo-file-time-machine.gif`（`759 KB`），并用 `ffmpeg` 逐帧抽图目检 4 个阶段无裁切与色带。 |
+| 真实 WKWebView 窗口与双语展示素材 | `python3 -B tests/desktop_views.py "$CARGO_TARGET_DIR/release/ftm-review" "$shots" browse book preferences panel`：**PASS**（4 组场景全部 `QA PASS`，实测 1280×820、1080×700、原生全屏 1470×923、350/512 侧栏与图片对照）；基于本次实窗截取生成中英配对的 `2400×1600` Hero 主视觉（`hero-file-time-machine.jpg` / `hero-file-time-machine.zh-CN.jpg`）、中英分语标注侧栏三视图（`panel-trio-en.png` / `panel-trio-zh.png`）与中英双语步骤条演示动图（`demo-file-time-machine-en.gif` `646 KB` / `demo-file-time-machine-zh.gif` `656 KB`），并逐帧 `ffmpeg` 抽图目检无裁切与色带。 |
 | 双平台单入口 Release 构建 | 隔离副本运行 `scripts/package.py mac --fetch-notices` 与 `scripts/package.py windows --fetch-notices`：**PASS**（macOS `arm64` 含 389 份 Rust 许可及 Unicode 原文；Windows `x64` 检查 GUI PE 子系统、中文资源、10 档 ICO、`WebView2Loader.dll` SHA-256 及 452 份 Rust 许可 + Unicode/WebView2 原文；上传归档采用 ASCII 安全命名，包内保留单一中文应用入口）。 |
 | 线上页面与 Release 下载复验 | 发布后核验 `Tao-of-Sailing/file-time-machine` 公开仓库、亮暗横幅 raw URL（HTTP 200）、`gh release download v2.2.0-preview.4` + `shasum -a 256 -c` 校验通过，以及浏览器只读核验中英文首页渲染、动图与截图加载无断图。 |
 

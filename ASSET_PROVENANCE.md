@@ -13,8 +13,9 @@
 | [面板亮色签章](integrations/file-time-machine/launcher.html) | Base64 内联 SVG，解码后与 `signature-primary.svg` 相同。 | 沿用签章品牌保留条款。 |
 | [面板暗色签章](integrations/file-time-machine/launcher.html) | 同一品牌签章的暗底反色稿，解码后 SHA-256 为 `50353ad3efb163ba68885bc07db81c8254da0cecded3c8f10f3e002a0b062929`。 | 沿用签章品牌保留条款。 |
 | [书页界面](reviewer/web/index.html)与面板内联图形 | 源码手写 SVG 线条、状态符号与 CSS 绘图，未附第三方图标库。 | 随源码按 **Apache-2.0** 开源。 |
-| [README 演示动图](docs/media/demo-file-time-machine.gif) | 由 [tests/desktop_views.py](tests/desktop_views.py) 在隔离账户中运行真实 Tauri WKWebView 截取的 4 帧实窗流程合成（`1080 × 664`，`~6.0s`，`759 KB`），仅含程序生成的合成观测测试数据。 | 原创项目文档展示媒体，随仓库文档公开（不含私人路径或真实用户数据）。 |
-| [实窗展示截图](docs/media/trace-matrix.png)、[书页差异](docs/media/book-diff.png)、[图片对比](docs/media/picture-diff.png)、[聊天侧栏三视图](docs/media/panel-trio.png) | 同次隔离实窗测试截取的 `1280px` 宽实窗截图及 `350px` / `512px` 亮暗聊天面板拼图，全部使用程序生成的合成样本，已清除 PNG 文本元数据块。 | 原创项目文档展示媒体，随仓库文档公开（合成测试数据，不代表真实科研观测）。 |
+| [中英双语 Hero 主视觉图](docs/media/hero-file-time-machine.jpg) / [中文版](docs/media/hero-file-time-machine.zh-CN.jpg) | 基于真实 Tauri WKWebView 书页与侧栏实窗截取、「清风手札」水彩底纹、锁定 `L1` / `Tao.S + Z1` 签章与 4 套 SIL OFL 1.1 字体渲染（`2400 × 1600`，`625 KB` / `619 KB`，已清 EXIF），画面仅含合成测试样本。 | 原创项目展示主图（含品牌标识元素，适用 [NOTICE](NOTICE) 品牌政策）。 |
+| [中英双语演示动图](docs/media/demo-file-time-machine-en.gif) / [中文版](docs/media/demo-file-time-machine-zh.gif) | 由 [tests/desktop_views.py](tests/desktop_views.py) 在隔离账户中运行真实 Tauri WKWebView 截取的 4 帧实窗流程，分别配英文/中文顶部步骤条（`1080 × 708`，`~6.5s`，`646 KB` / `656 KB`），仅含合成测试数据。 | 原创项目文档展示媒体，随仓库文档公开（不含私人路径或真实用户数据）。 |
+| [实窗展示截图](docs/media/trace-matrix.png)、[书页差异](docs/media/book-diff.png)、[图片对比](docs/media/picture-diff.png)、[侧栏三视图（英文标注）](docs/media/panel-trio-en.png) / [（中文标注）](docs/media/panel-trio-zh.png) | 同次隔离实窗测试截取的 `1280px` 宽实窗截图及 `350px` / `512px` 亮暗聊天面板中英分语标注拼图，全部使用程序生成的合成样本，已清除 PNG 文本元数据块。 | 原创项目文档展示媒体，随仓库文档公开（合成测试数据，不代表真实科研观测）。 |
 | [书页用例](tests/desktop_views.py) | 运行时程序生成两版合成日落 PNG、虚构沿海观测文本、潮位 CSV、长行及 9 轮修改。 | 仅用于功能验证与演示，不得当作真实科研观测或用户案例。 |
 | [协议用例](tests/antigravity_desktop.py)、[上下文用例](tests/panel_context.py)、[存储用例](reader/tests/storage.rs)及测试套件 | 固定示例标识、合成任务事件、占位文本、临时目录及稀疏大文件（10 GB 仅表示逻辑长度，不代表写入等量正文）。 | 仅作合成测试；仓库不含真实用户快照、聊天记录或本机账户信息。 |
 

@@ -27,9 +27,15 @@
 
 ---
 
-![Real Tauri WKWebView walkthrough of File Time Machine showing the project trace matrix, side-by-side text diff between Round 08 and Round 09, next-change jump, and split-slider image comparison using synthetic coastal test fixtures](docs/media/demo-file-time-machine.gif)
+![File Time Machine editorial product hero showing the Tauri side-by-side book diff spread paired with the linked dark chat sidebar timeline using synthetic coastal test fixtures](docs/media/hero-file-time-machine.jpg)
 
-*6-second walkthrough captured from a real Tauri WKWebView window (`1080 × 664`, `759 KB`): `0.0–1.5s` Project Trace Matrix (Round 09, `观测/十二月.md`) → `1.5–3.2s` side-by-side book diff highlighting `09:25 → 09:40` → `3.2–4.6s` jumping to the next change (`2 / 5`) → `4.6–6.0s` split-boundary image diff on `图件/潮位.png`. **UI & fixture note:** `v2.2.0-preview.4` renders a Simplified Chinese interface; all displayed files, dates, and sunset images are programmatically generated synthetic test data from [`tests/desktop_views.py`](tests/desktop_views.py), never real research observations or user history. Full-resolution views: [Trace Matrix](docs/media/trace-matrix.png) · [Book Diff](docs/media/book-diff.png) · [Image Diff](docs/media/picture-diff.png) · [Chat Side Panel Trio](docs/media/panel-trio.png).*
+*Editorial overview pairing real WKWebView captures of the standalone book diff window and linked chat sidebar (`v2.2.0-preview.4`, Simplified Chinese UI with synthetic test data from [`tests/desktop_views.py`](tests/desktop_views.py)).*
+
+### Interactive Walkthrough (Real WKWebView Capture)
+
+![6.5-second English-annotated real Tauri WKWebView walkthrough showing the project trace matrix, Round 08 vs 09 side-by-side text diff, next-change jump, and split-slider image diff](docs/media/demo-file-time-machine-en.gif)
+
+*6.5-second walkthrough with English step captions (`1080 × 708`, `646 KB`): `1/4` Project Trace Matrix (Round 09, `观测/十二月.md`) → `2/4` side-by-side book diff highlighting `09:25 → 09:40` → `3/4` jumping to the next change (`2 / 5`) → `4/4` split-boundary image diff on `图件/潮位.png`. **UI & fixture note:** `v2.2.0-preview.4` renders a Simplified Chinese interface; all displayed files, dates, and sunset images are programmatically generated synthetic test data, never real research observations or user history. Full-resolution views: [Trace Matrix](docs/media/trace-matrix.png) · [Book Diff](docs/media/book-diff.png) · [Image Diff](docs/media/picture-diff.png) · [Chat Side Panel Trio](docs/media/panel-trio-en.png).*
 
 ---
 
@@ -54,7 +60,7 @@ flowchart LR
 ### Chat Side Panel & Image Diff
 
 <p align="center">
-  <img src="docs/media/panel-trio.png" alt="Chat side panel rendered in WKWebView across 350px light timeline, 350px dark timeline, and 512px dark file map views using synthetic test fixtures" width="100%" />
+  <img src="docs/media/panel-trio-en.png" alt="Chat side panel rendered in WKWebView across 350px light timeline, 350px dark timeline, and 512px dark file map views with English labels using synthetic test fixtures" width="100%" />
 </p>
 
 *Real WKWebView captures of the chat side panel (`350px` light timeline, `350px` dark timeline, `512px` dark file map) using synthetic test fixtures. Click any file or round to open the standalone book reviewer directly at that comparison.*

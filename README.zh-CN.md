@@ -27,9 +27,15 @@
 
 ---
 
-![文件时光机真实 Tauri WKWebView 窗口演示：项目线索矩阵、第 08 与 09 轮原文双栏差异、跳转下一处差异与潮位图片分界对照](docs/media/demo-file-time-machine.gif)
+![文件时光机宣传主视觉图：展示 Tauri 双栏书页差异窗口与深色对话侧栏时间线联动](docs/media/hero-file-time-machine.zh-CN.jpg)
 
-*6 秒实窗流程演示，由真实 Tauri WKWebView 窗口截取（`1080 × 664`，`759 KB`）：`0.0–1.5s` 项目线索矩阵（选中第 09 轮与 `观测/十二月.md`）→ `1.5–3.2s` 双栏书页比较突出 `09:25 → 09:40` 变化 → `3.2–4.6s` 点击「下一处」定位到第 `2 / 5` 处变更 → `4.6–6.0s` 切换 `图件/潮位.png` 分界拖动对照。**样本说明：** 画面中的文件、潮位文字与日落图片均为 [`tests/desktop_views.py`](tests/desktop_views.py) 程序生成的合成功能测试数据，不代表真实科研观测或个人历史记录。高清大图：[项目线索](docs/media/trace-matrix.png) · [原文双栏](docs/media/book-diff.png) · [图片对比](docs/media/picture-diff.png) · [聊天侧栏三视图](docs/media/panel-trio.png)。*
+*产品主视觉总览：基于真实 Tauri WKWebView 窗口与聊天侧栏截取拼合（`v2.2.0-preview.4`，全部内容为 [`tests/desktop_views.py`](tests/desktop_views.py) 程序生成的合成测试数据）。*
+
+### 实窗功能演示（真实 WKWebView 截取）
+
+![文件时光机真实 Tauri WKWebView 窗口演示：项目线索矩阵、第 08 与 09 轮原文双栏差异、跳转下一处差异与潮位图片分界对照](docs/media/demo-file-time-machine-zh.gif)
+
+*6.5 秒带中文分步标注的实窗流程演示（`1080 × 708`，`656 KB`）：`1/4` 项目线索矩阵（选中第 09 轮与 `观测/十二月.md`）→ `2/4` 双栏书页比较突出 `09:25 → 09:40` 变化 → `3/4` 点击「下一处」定位到第 `2 / 5` 处变更 → `4/4` 切换 `图件/潮位.png` 分界拖动对照。**样本说明：** 画面中的文件、潮位文字与日落图片均为程序生成的合成功能测试数据，不代表真实科研观测或个人历史记录。高清大图：[项目线索](docs/media/trace-matrix.png) · [原文双栏](docs/media/book-diff.png) · [图片对比](docs/media/picture-diff.png) · [聊天侧栏三视图](docs/media/panel-trio-zh.png)。*
 
 ---
 
@@ -54,7 +60,7 @@ flowchart LR
 ### 聊天侧栏面板（亮暗双色与文件地图）
 
 <p align="center">
-  <img src="docs/media/panel-trio.png" alt="真实 WKWebView 截取的聊天侧栏面板：350px 浅色时间线、350px 深色时间线与 512px 深色文件地图" width="100%" />
+  <img src="docs/media/panel-trio-zh.png" alt="真实 WKWebView 截取的聊天侧栏面板：350px 浅色时间线、350px 深色时间线与 512px 深色文件地图" width="100%" />
 </p>
 
 *真实 WKWebView 截取的聊天侧栏三视图（`350px` 浅色时间线、`350px` 深色时间线、`512px` 深色文件地图，使用合成测试数据）。点击任意轮次或文件可直接打开独立书页窗口定位到对应差异。*

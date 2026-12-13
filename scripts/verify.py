@@ -16,13 +16,17 @@ PRIVATE = re.compile(
     r"|-----BEGIN (?:OPENSSH |RSA |EC )?PRIVATE KEY-----|(?:gh[pousr]_|github_pat_)[\w]{25,}", re.I)
 DENY = {".DS_Store", ".agent-memory", ".agents", ".visual-qa", "ANTIGRAVITY_HANDOFF.md",
         "Thumbs.db", ".env", "build.local.json", "__pycache__", "node_modules", "讨论资料"}
-BINARY = {".icns", ".png", ".ico", ".gif"}
+BINARY = {".icns", ".png", ".ico", ".gif", ".jpg"}
 
 
 ASSETS = {
     "docs/media/book-diff.png": "9e47eec88c0da8e02d265032c7929197448d89354bcf637079ad120089c9d79c",
-    "docs/media/demo-file-time-machine.gif": "516d4bbeed75fe0cbc616a51f13951114506ad39b63be1c089905ef6d4092d35",
-    "docs/media/panel-trio.png": "ccc5a96d42bccf3e4f34f096df929cfbfcd5ad25489ffe4edd977da9be716be7",
+    "docs/media/demo-file-time-machine-en.gif": "c2e5d434e238994f55e6d2f1c2fe2383b72af815066420a02590ca552ce1a13c",
+    "docs/media/demo-file-time-machine-zh.gif": "22f73774988f5d46b7b8fd88fd8398279280399bd2f6feabcf98c8669b169dd0",
+    "docs/media/hero-file-time-machine.jpg": "932d4b1b12569043af6716589d2fae0b810bdea5b398c202a877bbe9e15a0f6f",
+    "docs/media/hero-file-time-machine.zh-CN.jpg": "280b970d52da6e787cc0fc9c458a09e252ff4c95c7a91f5db57ea170af093cd0",
+    "docs/media/panel-trio-en.png": "341156ff24be6ca07949d3ea94136f0b8a27d766c9586cb230d56c93090582a1",
+    "docs/media/panel-trio-zh.png": "c06b759fb755ad43a74071df83f6342aed8dd3d41fda73e1613cf4f36a3dc834",
     "docs/media/picture-diff.png": "d1a72be7cfae6df0191e7fb40f41f0e82b019bbbfec48f8fe03b6bd2e44ffcd8",
     "docs/media/trace-matrix.png": "f1957e978da987d83199c3ac9872e0a38e11556569167d98a70040e4b2a5fe82",
     "integrations/antigravity/assets/icon.png": "d99fef107c3004a5fc2121c48011e6a48f4dea329d76d6707dfdf111b036e7ec",
