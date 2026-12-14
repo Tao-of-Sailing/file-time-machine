@@ -47,7 +47,7 @@
 
 ---
 
-## 三、`2.3.0-preview.1` 双语、合规与国际首屏升级实测（2026-12-14 · `feat/2.3-bilingual-compliance` 候选分支）
+## 三、`2.3.0-preview.1` 双语、合规与国际首屏升级实测（2026-12-14 · `main` 主干与云端 CI）
 
 ### 1. 相对 `v2.2.0-preview.4` 的主要变更
 - 合并 Codex 独立交付的 `2.3.0-preview.1` 双语架构（`codex/i18n-2.3` @ `4c2da18`）与 GitHub Actions 自动测试、双平台打包与草稿发布保护工作流（`.github/workflows/preview.yml`、`docs/BUILDING.md`）。
@@ -63,6 +63,7 @@
 | **原生 macOS WKWebView 与双语实窗** | 隔离账户实跑 `2.3.0-preview.1` WKWebView：验证 `LC_ALL=en_US.UTF-8` 默认启动英文 `PageWake`、`LC_ALL=zh_CN.UTF-8` 默认启动中文「文件时光机」、桌面「关于 → Licenses & notices」离线弹窗、英文界面打开中文工程原文零改动，以及 350px 亮/暗时间线与 512px 文件地图（14 组实窗图全部 `CAPTURE_PASS`）。 |
 | **双端合成协议与上下文隔离** | `tests/antigravity_desktop.py`：**PASS**；`tests/panel_context.py`：**PASS**（覆盖 `en_US.UTF-8 → en`、`zh_CN.UTF-8 → zh-CN` 首次系统语言跟随、偏好覆盖、符号链接拒绝、多根与迟到目录保护）。 |
 | **双平台单入口打包与包内许可** | 隔离临时副本运行 `scripts/package.py mac/windows --fetch-notices` 与 `scripts/check_preview.py mac/windows`：**PASS**（macOS `arm64` 验证 `codesign`、`lipo`、OS 语言双测、包内 `LICENSE` 官方 SHA-256 及全部项目/MPL 许可；Windows `x64` 验证 GUI PE、10 档 ICO、`WebView2Loader.dll` SHA-256 及内嵌项目/MPL 许可；`shasum -a 256 --check` 双方 **OK**）。 |
+| **GitHub Actions 云端双平台 CI** | `workflow_dispatch`（Run `#49200041463`，`main` @ `fe40eb8`）4 项验证作业全绿：**PASS**——`Source and tests · macos-15`（2m41s）、`Source and tests · windows-2025`（1m28s，原生 MSVC `cargo test` 含 `storage`/`uninstall` 隔离套件）、`Build and verify both ZIPs`（7m15s，双平台打包 + `antigravity_desktop.py` + `panel_context.py` + SHA-256 核验）、`Test the packaged Rust runtime on Windows x64`（15s，在原生 `windows-2025` 上实跑交叉编译内嵌 `ftm-review.exe` 的启动、CLI、双 MCP 资源、系统语言跟随与跨端偏好持久化）；草稿发布保护按设计在手动运行中跳过。线上浏览器实景复验（`https://github.com/Tao-of-Sailing/file-time-machine` 与 `Tao-of-Sailing` 主页）：EN/ZH 全部图片加载 0 断图，GitHub 自动识别 `Apache-2.0 license`、`Contributing` 与 `Security` 标签。 |
 
 ### 3. 本地候选取证产物摘要（`2.3.0-preview.1` 隔离构建，待 CI 实跑与创始人审定后发布）
 
