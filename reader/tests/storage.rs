@@ -69,6 +69,10 @@ fn isolated() {
     assert_eq!(env::var_os("HOME").unwrap(), user);
     let records = user.join("Library/Application Support/FileTimeMachineRecords");
     assert!(!records.exists());
+    storage::language::set("en").unwrap();
+    assert_eq!(storage::language::current(), "en");
+    storage::language::set("zh-CN").unwrap();
+    assert_eq!(storage::language::current(), "zh-CN");
     let p = area.join("同名 资料");
     fs::create_dir(&p).unwrap();
     let a = p.join("旧稿.txt");

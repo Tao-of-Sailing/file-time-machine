@@ -48,7 +48,7 @@ def runtime(executable, home):
     def rpc(server, method, extra_env=None, **params):
         req = dict(jsonrpc='2.0', method=method, id=1, params=params)
         reply = json.loads(run(server, payload=(json.dumps(req)+'\n').encode(), extra_env=extra_env))['result']
-        require(not reply.get('isError'), method)
+        require(not reply.get('isError'), f'{method}: {reply}')
         return reply
 
     def language(server, new=None, extra_env=None):
