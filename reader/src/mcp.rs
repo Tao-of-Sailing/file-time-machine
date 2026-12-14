@@ -42,6 +42,7 @@ const TOOLS: &[Tool] = &[
     Tool { name: "review", description: "重开历史。选 round_id 查看改动，选相对 path 查看正文差异，open_window 打开本机 App。",
         fields: &[("project", "string", true), ("round_id", "string", false), ("path", "string", false), ("open_window", "boolean", false)] },
     Tool { name: "launcher", description: "打开本地审阅入口", fields: &[] },
+    Tool { name: "set_ui_language", description: "切换本机界面语言", fields: &[("language","string",true)] },
     Tool { name: "current_rounds", description: "显示当前聊天工程的工作轮次", fields: &[("refresh","boolean",false)] },
     Tool { name: "browse_history", description: "在本机只读浏览已有历史，不绑定聊天", fields: &[] },
     Tool { name: "open_round", description: "在独立窗口查看当前工程的一轮差异",
@@ -66,6 +67,7 @@ impl Tool {
             match (key, kind) {
                 ("project", _) => field["description"] = json!("用户选定工程的绝对规范路径"),
                 ("context", _) => field["description"] = json!("仅供面板核对工程和聊天，其他调用请省略"),
+                ("language", _) => field["enum"] = json!(["zh-CN","en"]),
                 ("action", _) => field["enum"] = json!(["enable","pause","resume","status","disable"]),
                 (_, "array") => field["items"] = json!({"type":"string"}),
                 _ => {}
@@ -88,7 +90,7 @@ impl Tool {
                     value["_meta"]["openai/ui"] = json!({"entrypoints":[{"type":"thread"}]});
                 }
             }
-            "current_rounds" | "browse_history" | "open_round" | "open_chat" | "rename_round" | "recording" => {
+            "set_ui_language" | "current_rounds" | "browse_history" | "open_round" | "open_chat" | "rename_round" | "recording" => {
                 value["annotations"] = json!({"readOnlyHint": self.name=="current_rounds"});
                 value["_meta"] = json!({"ui":{"visibility":if self.name=="recording" { vec!["model","app"] } else { vec!["app"] }}});
             }
@@ -198,8 +200,17 @@ impl Server {
                     return Ok(if self.antigravity { json!({"content":[{"type":"text","text":"文件时光机已在右侧打开。"}]}) }
                         else { json!({"content":[]}) });
                 }
+                let mut result = result;
+                if tool.name == "current_rounds" {
+                    if let Ok(ref mut data) = result {
+                        data["ui_language"] = json!(crate::storage::language::current());
+                    }
+                }
                 Ok(match result {
                     Ok(data) => json!({"content":[{"type":"text","text":data.to_string()}]}),
+                    Err(error) if tool.name == "current_rounds" && !matches!(error, Error::Disconnected) =>
+                        json!({"isError":true,"_meta":{"ui_language":crate::storage::language::current()},
+                            "content":[{"type":"text","text":error.message()}]}),
                     Err(Error::Disconnected) => return Err(Error::Disconnected),
                     Err(error) => json!({"isError":true,"content":[{"type":"text","text":error.message()}]}),
                 })
@@ -213,6 +224,11 @@ impl Server {
         let selection = || (args["round_id"].as_str(), args["path"].as_str());
         match operation {
             "launcher" => return Ok(Value::Null),
+            "set_ui_language" => {
+                let value = args["language"].as_str().ok_or(INVALID)?;
+                crate::storage::language::set(value)?;
+                return Ok(json!({"ui_language":value}));
+            }
             "browse_history" => {
                 let mut command = Command::new(self.reviewer()?);
                 command.arg("--browse");

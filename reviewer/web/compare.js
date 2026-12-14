@@ -2,15 +2,15 @@
 const fileFolds=new Set()
 let contentLimits={}
 let end='B',cursor=0,drag=null,split=50,sidePaths=[],frame=0
-const title=id=>id?nameOf(id):'初始记录前'
+const title=id=>id?nameOf(id):tr('初始记录前')
 function version(id,letter){
   const rounds=book.columns.flatMap((c,i)=>id&&c.after===id?[num(i)]:[])
   const source=[...new Set(book.columns.filter(c=>id&&c.after===id).map(c=>hostLabel(c.tool)).filter(Boolean))].join(' / ')
-  const label=rounds.length?'第 '+rounds.join('、')+' 轮':id?'未关联检查点':'无前序'
+  const label=rounds.length?roundUI(rounds.join(en()?', ':'、')):id?tr('未关联检查点'):tr('无前序')
   return `<div class="version"><b>${letter}</b><div><small title="${id?date(point(id).time):''}">${label}${source?' · '+source:''}${id?'　·　'+when(point(id).time):''}</small><strong title="${esc(title(id))}">${esc(title(id))}</strong></div></div>`
 }
 function clearSheets(){
-  resizeDesk=()=>{}
+  resizeDesk=relabelSheets=()=>{}
   $('reading').hidden=true
   $('sheets').classList.remove('images')
   $('sheets').replaceChildren()
@@ -26,9 +26,9 @@ async function showCompare(){
   page(false)
   $('files').replaceChildren()
   $('filePath').hidden=true
-  $('heading').textContent='内容比较'
+  $('heading').textContent=tr('内容比较')
   clearSheets()
-  if(!b){$('track').replaceChildren();blank('没有可比较的检查点');return}
+  if(!b){$('track').replaceChildren();blank(tr('没有可比较的检查点'));return}
   cursor=book.points.findIndex(p=>p.id===(end==='A'?a:b))
   renderRail(true)
   try{
@@ -42,14 +42,14 @@ async function showCompare(){
       changePath=prepared.path
     }
     return await renderDiff(prepared)
-  }catch(e){if(token===revision){blank(e.message);note('请核对所选检查点和历史来源')}}
+  }catch(e){if(token===revision){blank(messageUI(e));note(tr('请核对所选检查点和历史来源'))}}
 }
 function fileList(){
   const files=$('files'),pos=files.scrollTop
   if(paired){
-    files.innerHTML=`<h3>${paired.kind==='candidate'?'核对候选':'移动前后'}</h3>${sidePaths.map((p,i)=>`<div class="line">${i?'B':'A'} · 相对路径<button>复制</button></div><code>${esc(p)}</code>`).join('')}
-      <button id="swap">交换 A / B</button><button id="allFiles">查看全部变更</button>
-      ${paired.kind==='candidate'&&!browsing?'<button class="primary" id="confirm" disabled>确认是同一文件</button>':''}`
+    files.innerHTML=`<h3>${paired.kind==='candidate'?tr('核对候选'):tr('移动前后')}</h3>${sidePaths.map((p,i)=>`<div class="line">${i?'B':'A'} · ${tr('相对路径')}<button>${tr('复制')}</button></div><code>${esc(p)}</code>`).join('')}
+      <button id="swap">${tr('交换 A / B')}</button><button id="allFiles">${tr('查看全部变更')}</button>
+      ${paired.kind==='candidate'&&!browsing?`<button class="primary" id="confirm" disabled>${tr('确认是同一文件')}</button>`:''}`
     files.querySelectorAll('.line button').forEach((el,i)=>el.onclick=()=>copy(sidePaths[i],el))
     $('swap').onclick=()=>{[a,b]=[b,a];showCompare()}
     $('allFiles').onclick=()=>{paired=null;showCompare()}
@@ -60,7 +60,7 @@ function fileList(){
         const updated=await call('confirm',{index,old:paired.old,new:paired.new})
         if(token!==revision)return
         paired=null
-        load(updated,true);note('已确认关联，原始增删记录保留')
+        load(updated,true);note(tr('已确认关联，原始增删记录保留'))
       }catch(e){warn(e);if($('confirm'))$('confirm').disabled=false}
     }
     return
@@ -69,11 +69,11 @@ function fileList(){
   const list=[]
   if(!fileFolds.has('root'))tree(items,'compare',fileFolds,(r,lines,last)=>list.push({...r,label:treeLabel(r,lines,last)}))
   const count=Object.values(changes).filter(s=>s!=='未变化').length
-  files.innerHTML=`<h3>${a?'本轮变更':'初始记录'} <em>${a?count:items.length}</em></h3>
-    <button id="rootFolder" aria-expanded="${!fileFolds.has('root')}">${fileFolds.has('root')?'›':'⌄'} ${icon('folder')}根目录</button>`+list.map(r=>
+  files.innerHTML=`<h3>${a?tr('本轮变更'):tr('初始记录')} <em>${a?count:items.length}</em></h3>
+    <button id="rootFolder" aria-expanded="${!fileFolds.has('root')}">${fileFolds.has('root')?'›':'⌄'} ${icon('folder')}${tr('根目录')}</button>`+list.map(r=>
     `<button class="tree" title="${esc(r.p||r.full)}" aria-pressed="${!!r.p&&r.p===changePath}">${r.label}${r.p?chip(changes[r.p]):''}</button>`).join('')
   $('filePath').hidden=!changePath
-  $('filePath').innerHTML=`<div class="line">相对路径<button aria-label="复制相对路径" title="复制相对路径">${icon('copy')}</button></div><code>${esc(changePath)}</code>`
+  $('filePath').innerHTML=`<div class="line">${tr('相对路径')}<button aria-label="${tr('复制相对路径')}" title="${tr('复制相对路径')}">${icon('copy')}</button></div><code>${esc(changePath)}</code>`
   $('filePath').querySelector('button').onclick=e=>copy(changePath,e.currentTarget)
   const toggle=id=>{fileFolds.has(id)?fileFolds.delete(id):fileFolds.add(id);fileList()}
   $('rootFolder').onclick=()=>toggle('root')
@@ -86,11 +86,27 @@ function fileList(){
     }
     if(r.p)el.oncontextmenu=e=>{
       e.preventDefault()
-      modal(`<h2>相对路径</h2><code>${esc(r.p)}</code><button id="copyPath">复制相对路径</button>`)
+      modal(`<h2>${tr('相对路径')}</h2><code>${esc(r.p)}</code><button id="copyPath">${tr('复制相对路径')}</button>`)
       $('copyPath').onclick=()=>copy(r.p,$('copyPath'))
     }
   })
   files.scrollTop=pos
+}
+function diffHeading(right){
+  const state=paired?({candidate:'待核对',confirmed:'移动并修改',exact:'移动'})[paired.kind]:changes[changePath]
+  const kind=paired?.kind==='confirmed'?'移动':state
+  $('heading').innerHTML=`<span title="${esc(right)}">${esc(base(right))}</span><small style="color:${paint[kind]||'inherit'}">${dot(kind)}${esc(tr(state))}</small>`
+  note(!a?tr('初始记录只表示首次留存，不代表创建时间'):paired?tr('对照不同路径的原始内容'):right)
+  return state
+}
+function relabelComparison(){
+  if($('reading').hidden){showCompare();return}
+  fileList()
+  if($('confirm'))$('confirm').disabled=false
+  diffHeading(sidePaths[1])
+  renderRail()
+  relabelSheets()
+  if(focused())$('focusReading').querySelector('span').textContent=tr('退出全屏')
 }
 async function renderDiff(prepared){
   const token=++revision
@@ -98,18 +114,15 @@ async function renderDiff(prepared){
   sidePaths=paired?[paired.old,paired.new]:[changePath,changePath]
   if(reverse)sidePaths.reverse()
   fileList()
-  if(!paired&&!changePath){blank('所选检查点之间没有差异');note('没有变更');return true}
+  if(!paired&&!changePath){blank(tr('所选检查点之间没有差异'));note(tr('没有变更'));return true}
   const [left,right]=sidePaths
-  const state=paired?({candidate:'待核对',confirmed:'移动并修改',exact:'移动'})[paired.kind]:changes[changePath]
-  const kind=paired?.kind==='confirmed'?'移动':state
-  $('heading').innerHTML=`<span title="${esc(right)}">${esc(base(right))}</span><small style="color:${paint[kind]||'inherit'}">${dot(kind)}${state}</small>`
-  note(!a?'初始记录只表示首次留存，不代表创建时间':paired?'对照不同路径的原始内容':right)
+  const state=diffHeading(right)
   clearSheets()
   try {
     if(!paired&&Object.hasOwn(contentLimits,right)){
       $('sheets').innerHTML=`<div class="paper empty"><div class="missingText">
-        <h3>缺少原文，无法比较</h3><p>${esc(contentLimits[right])}</p>
-        ${state==='删除'?'<small>如需查找更早的副本，请在应用首页打开「存储管理 → 已删除文件」。</small>':''}
+        <h3>${tr('缺少原文，无法比较')}</h3><p>${esc(messageUI(contentLimits[right]))}</p>
+        ${state==='删除'?`<small>${tr('如需查找更早的副本，请在应用首页打开「存储管理 → 已删除文件」。')}</small>`:''}
       </div></div>`
       return true
     }
@@ -120,7 +133,7 @@ async function renderDiff(prepared){
     else showText(result)
     if($('confirm'))$('confirm').disabled=false
     return true
-  } catch(e){if(token===revision)blank(e.message)}
+  } catch(e){if(token===revision)blank(messageUI(e))}
 }
 // Leave the source untouched. Only mark an isolated differing token on aligned replacements.
 function sourceLine(r,side){
@@ -135,22 +148,23 @@ function sourceLine(r,side){
   if(n<1||n%2!==1||a.slice(n+1).join('')!==b.slice(n+1).join(''))return esc(text)
   return a.map((s,i)=>i===n?'<mark>'+esc(s)+'</mark>':esc(s)).join('')
 }
-let resizeDesk=()=>{}
+let resizeDesk=()=>{}, relabelSheets=()=>{}
 new ResizeObserver(()=>resizeDesk()).observe($('sheets'))
 function showImages({images,absent}){
   readingTools(false)
   const desk=$('sheets')
   desk.className='images'
-  const image=(src,i)=>src?`<img alt="${i?'B':'A'} 版本" src="${src}">`:(absent[i]?'该版本无此文件':'无法解码为 PNG')
+  const image=(src,i)=>src?`<img alt="${en()?'Version '+(i?'B':'A'):(i?'B':'A')+' 版本'}" src="${src}">`:(absent[i]?tr('该版本无此文件'):tr('无法解码为 PNG'))
   desk.innerHTML=`<div class="originals">${images.map((s,i)=>`<section class="paper doc">${version(i?b:a,i?'B':'A')}<div class="picture">${image(s,i)}</div></section>`).join('')}</div>
-  <section class="paper doc"><h3>分界对照</h3><div id="stage">${images.every(Boolean)?
+  <section class="paper doc"><h3>${tr('分界对照')}</h3><div id="stage">${images.every(Boolean)?
     `<div id="blend">${image(images[1],1)}${image(images[0],0)}<div id="cut"><b>‹　›</b></div>
-    <input id="slider" type="range" min="0" max="100" aria-label="A 与 B 的分界百分比"><output></output></div>`:'需要两侧均有可读 PNG 图像'}</div></section>`
+    <input id="slider" type="range" min="0" max="100" aria-label="${tr('A 与 B 的分界百分比')}"><output></output></div>`:tr('需要两侧均有可读 PNG 图像')}</div></section>`
   const blend=$('blend'), stage=$('stage'), slider=$('slider')
   desk.querySelectorAll('img').forEach(img=>{
-    img.onerror=()=>{img.replaceWith('PNG 解码失败');stage.textContent='无法对照，PNG 解码失败'}
+    img.onerror=()=>{img.replaceWith(tr('PNG 解码失败'));stage.textContent=tr('无法对照，PNG 解码失败')}
   })
   $('pictureHint').querySelector('span').hidden=!blend
+  relabelSheets=()=>showImages({images,absent})
   if(!blend)return
   function set(x){
     split=Math.max(0,Math.min(100,Math.round(x)))
@@ -185,7 +199,7 @@ function selectEnd(value){
 }
 $('ends').firstChild.onclick=()=>selectEnd('A')
 $('ends').lastChild.onclick=()=>selectEnd('B')
-$('versions').onclick=()=>modal('<h2>版本详情</h2>'+[a,b].map((id,i)=>`<p>${i?'B':'A'}　${esc(title(id))}</p><small>${id?date(point(id).time)+' · '+point(id).source:'无前序'}</small>`).join(''))
+$('versions').onclick=()=>modal(`<h2>${tr('版本详情')}</h2>`+[a,b].map((id,i)=>`<p>${i?'B':'A'}　${esc(title(id))}</p><small>${id?date(point(id).time)+' · '+tr(point(id).source):tr('无前序')}</small>`).join(''))
 function renderRail(reveal=false){
   const track=$('track'),points=book.points
   const ai=points.findIndex(p=>p.id===a),bi=points.findIndex(p=>p.id===b)

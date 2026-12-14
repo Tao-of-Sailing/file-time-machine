@@ -28,8 +28,8 @@ cat > "$app/Contents/Info.plist" <<EOF
   <key>CFBundleName</key><string>文件时光机</string>
   <key>CFBundleExecutable</key><string>ftm-review</string>
   <key>CFBundleIconFile</key><string>icon.icns</string>
-  <key>CFBundleShortVersionString</key><string>2.2.0</string>
-  <key>CFBundleVersion</key><string>2.2.0</string>
+  <key>CFBundleShortVersionString</key><string>2.3.0</string>
+  <key>CFBundleVersion</key><string>2.3.0</string>
   <key>NSHighResolutionCapable</key><true/>
 </dict></plist>
 EOF

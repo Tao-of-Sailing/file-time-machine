@@ -111,12 +111,17 @@ async function mount(theme, variables, waiting = false) {
     assert.equal(method, 'tools/call');
     calls.push(JSON.parse(JSON.stringify(params)));
     if (panel.holdRead && params.name === 'current_rounds') {
-      panel.finishRead = () => receive({id, result: {content: [{type: 'text', text: JSON.stringify(data)}]}});
+      panel.finishRead = (reply=data) => receive({id, result: {content: [{type: 'text', text: JSON.stringify(reply)}]}});
       return;
     }
     if (panel.holdAction && params.name === 'recording') {
       panel.finishAction = () => receive({id, result: {content: [{type: 'text', text: '{}'}]}});
       return;
+    }
+    if (params.name === 'set_ui_language') {
+      if (panel.languageError) return receive({id, result: {isError: true, content: [{type:'text', text:panel.languageError}]}});
+      data.ui_language = params.arguments.language;
+      return receive({id, result: {content: [{type:'text', text:JSON.stringify({ui_language:data.ui_language})}]}});
     }
     if (params.name === 'rename_round') {
       const {round_id, name} = params.arguments;
@@ -134,10 +139,10 @@ async function mount(theme, variables, waiting = false) {
       data.paused = action === 'pause';
     }
     if (params.name === 'current_rounds' && panel.readError)
-      return receive({id, result: {isError: true, content: [{type: 'text', text: panel.readError}]}});
+      return receive({id, result: {isError: true, _meta:{ui_language:data.ui_language}, content: [{type: 'text', text: panel.readError}]}});
     if (params.name === 'open_round' && panel.windowReply)
       return receive({id, result: panel.windowReply});
-    const result = params.name === 'current_rounds' ? (panel.waiting ? {waiting_for_project: true} : data) : {opened: true};
+    const result = params.name === 'current_rounds' ? (panel.waiting ? {waiting_for_project: true, ui_language:data.ui_language, message:panel.waitingReason} : data) : {opened: true};
     receive({id, result: {content: [{type: 'text', text: JSON.stringify(result)}]}});
   }};
   class Option extends Element {
@@ -1032,4 +1037,108 @@ test('宿主回复目录较慢时只查询进度，手动刷新才替换未完�
   p.poll();
   await tick();
   assert.equal(e.project.textContent,data.project);
+});
+
+test('未取得工程也可切换界面，等待页不发消息，目录迟到后继续使用已保存的语言', async () => {
+  const p = await mount('dark',{},true);
+  const {elements:e, calls, data} = p;
+  await e.language.onclick();
+  assert.equal(p.document.documentElement.lang, 'en');
+  assert.equal(e.project.textContent, 'File Time Machine');
+  assert.match(e.waiting.textContent, /Start a chat/);
+  assert.deepEqual(calls.filter(c=>c.name!=='current_rounds'), [{name:'set_ui_language',arguments:{language:'en'}}]);
+  assert.ok(e.recording.hidden && !e['browse-history'].hidden);
+  p.waiting = false;
+  Object.assign(data,{project:'文件时光机',enabled:true,paused:true,rounds:[row(1,'main',{'路径/文件名.txt':'新增'})]});
+  p.poll();
+  await tick();
+  assert.equal(e.project.textContent,'文件时光机');
+  assert.match(e.state.textContent,/paused/i);
+  assert.equal(e.ol.querySelector('strong').textContent,'任务 1');
+  assert.ok(!calls.some(c=>c.name==='recording'));
+  data.ui_language='zh-CN';
+  p.window.onfocus();
+  await tick();
+  assert.match(e.state.textContent,/暂停/);
+  assert.equal(e.language.title,'Switch to English');
+});
+
+test('界面词条同名的工程、文件、任务与改名不参与翻译，地图保留筛选和真实打开参数', async () => {
+  const p=await mount('light');
+  const {elements:e, data, calls}=p;
+  const file='新增/文件时光机.md';
+  data.project='删除';
+  data.rounds=[
+    {...row(1,'main',{[file]:'新增'}),tool:'codex',display_title:'Added 文件时光机.md'},
+    {...row(2,'antigravity:qa',{[file]:'修改'}),tool:'antigravity',display_title:'修改',manual_title:'修改'}
+  ];
+  await e.refresh.onclick();
+  assert.match(e.ol.textContent,/Added 文件时光机.md/);
+  e['tool-filter'].value='antigravity';
+  e['tool-filter'].onchange();
+  e.search.value='文件时光机';
+  e.search.oninput();
+  e['map-view'].onclick();
+  await e.language.onclick();
+  assert.equal(e.project.textContent,'删除');
+  assert.equal(e.search.value,'文件时光机');
+  assert.equal(e['tool-filter'].value,'antigravity');
+  assert.ok(!e.map.hidden);
+  assert.deepEqual(cells(e.map,file).map(c=>c.dataset.number),['2']);
+  assert.match(e.map.querySelector('.history').textContent,/Modified.*修改/);
+  await e.map.querySelector('.history').children[0].onclick();
+  assert.deepEqual(calls.at(-1), {name:'open_round',arguments:{round_id:'r2',path:file}});
+  e['timeline-view'].onclick();
+  assert.equal(e.ol.querySelector('strong').textContent,'修改');
+  assert.ok(!calls.some(c=>c.name==='rename_round'));
+});
+
+test('宿主读取失败也能翻译界面，未识别的诊断逐字保留，写入错误不伪装切换成功', async () => {
+  const p=await mount('dark');
+  const {elements:e,data}=p;
+  p.languageError='无法保存界面语言，请检查应用偏好文件。';
+  await e.language.onclick();
+  assert.equal(e.message.textContent,p.languageError);
+  assert.ok(p.document.documentElement.lang!=='en');
+  p.readError='磁盘「修改」异常 E41';
+  data.ui_language='en';
+  await e.refresh.onclick();
+  assert.equal(e.message.textContent,p.readError);
+  assert.match(e.project.textContent,/project/i);
+  p.readError='当前对话挂载了多个目录。请在 Antigravity 中打开仅含目标目录的项目。未采集任何文件。';
+  await e.refresh.onclick();
+  assert.match(e.message.textContent,/Multiple folders/);
+  assert.ok(e.recording.hidden);
+});
+
+test('迟到的旧读取不能覆盖刚保存的语言，编辑草稿与停止确认期间保持原语言', async () => {
+  const p=await mount('dark');
+  const {elements:e,data}=p;
+  Object.assign(data,{enabled:true,ui_language:'zh-CN',rounds:[{...row(1,'main',{'A.txt':'新增'}),manual_title:''}]});
+  await e.refresh.onclick();
+  p.holdRead=true;
+  const slow=e.refresh.onclick();
+  const old=JSON.parse(JSON.stringify(data));
+  await e.language.onclick();
+  p.holdRead=false;
+  p.finishRead(old);
+  await slow;
+  assert.equal(p.document.documentElement.lang,'en');
+  e.ol.querySelector('.rename').onclick();
+  e['name-field'].value='草稿不丢失';
+  data.ui_language='zh-CN';
+  await e.refresh.onclick();
+  assert.equal(e['name-field'].value,'草稿不丢失');
+  assert.equal(p.document.documentElement.lang,'en');
+  e['name-cancel'].onclick();
+  await e.refresh.onclick();
+  assert.equal(p.document.documentElement.lang,'zh-CN');
+  e['stop-recording'].onclick();
+  data.ui_language='en';
+  await e.refresh.onclick();
+  assert.equal(p.document.documentElement.lang,'zh-CN');
+  e['cancel-stop'].onclick();
+  await tick();
+  assert.equal(p.document.documentElement.lang,'en');
+  assert.ok(!p.calls.some(c=>c.name==='recording'||c.name==='rename_round'));
 });

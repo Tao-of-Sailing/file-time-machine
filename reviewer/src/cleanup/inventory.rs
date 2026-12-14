@@ -62,8 +62,12 @@ impl Files {
     }
 
     pub fn add(&mut self, path: &Path) -> Result<()> {
-        self.files.insert(path.to_owned(), sha256(&read(path)?));
+        self.add_bytes(path, &read(path)?);
         Ok(())
+    }
+
+    pub(super) fn add_bytes(&mut self, path: &Path, bytes: &[u8]) {
+        self.files.insert(path.to_owned(), sha256(bytes));
     }
 
     pub fn tree(&mut self, root: &Path, allowed: &[&str]) -> Result<()> {

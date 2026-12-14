@@ -259,7 +259,15 @@ pub(super) fn dispatch()->Option<i32>{
         "--install-status"=>{println!("{}",status()["hosts"][0]["state"]);Some(0)}
         "--uninstall"=>{
             if let Err(error)=transfer(false).and_then(|ok|if ok{Ok(())}else{Err("请从 Windows 已安装的应用中卸载。".into())}){
-                rfd::MessageDialog::new().set_title("文件时光机 · 未完成卸载").set_description(error.to_string()).show();
+                let en=ftm_reader::storage::language::current()=="en";
+                let detail=error.to_string();
+                let message=match (en,detail.as_str()){
+                    (true,"请从 Windows 已安装的应用中卸载。")=>"Uninstall File Time Machine from Installed apps in Windows Settings.",
+                    (true,INVALID)=>"Unable to verify the installation folder. Check its permissions and links.",
+                    _=>&detail,
+                };
+                rfd::MessageDialog::new().set_title(if en {"File Time Machine · Uninstall incomplete"} else {"文件时光机 · 未完成卸载"})
+                    .set_description(message).show();
                 return Some(1)
             }
             Some(0)

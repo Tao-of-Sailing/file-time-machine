@@ -433,3 +433,26 @@ dialog p,dialog code{margin:14px 0 6px}
 .setupList{margin-top:18px;border-top:1px solid var(--rule)}
 .setupList>div{display:flex;justify-content:space-between;padding:11px 0;border-bottom:1px solid var(--rule)}
 .setupList span{color:var(--copper);font-size:13px}
+
+/* Compact language choice stays with the signed illustration. */
+#language{display:flex;align-items:center;align-self:center;gap:3px;margin-top:auto;padding:4px;
+  border:1px solid var(--rule);border-radius:10px;color:var(--muted);background:#fbf7ef;font-size:13px}
+#language svg{margin:0 5px}
+#language button{padding:5px 10px;white-space:nowrap}
+#language button[aria-pressed=true]{font-weight:600;color:var(--copper);box-shadow:0 1px 2px #65472915}
+#language:not([hidden])+.shore{margin-top:0;padding-top:20px}
+#library #chooseStore{margin-bottom:18px}
+:lang(en):root{--serif:Georgia,Cambria,"Songti SC",serif}
+html:lang(en) .library-mark{letter-spacing:.1em}
+html:lang(en) #library aside h2{font-size:clamp(20px,1.85vw,26px);line-height:1.2;letter-spacing:-.02em;text-wrap:balance}
+html:lang(en) #homeNav button{font-size:clamp(13px,1.12vw,15px);padding-inline:9px;gap:7px}
+html:lang(en) .usage{grid-template-columns:94px minmax(10px,1fr) 96px}
+html:lang(en) #heading{letter-spacing:0}
+:where(html:lang(en)) main{grid-template-columns:72px minmax(0,1fr)}
+html:lang(en) nav button{font-size:13px;padding-inline:3px}
+html:lang(en) #info .counts{font-size:clamp(11px,.95vw,13px);gap:5px 9px}
+html:lang(en) #tabs button{writing-mode:vertical-rl;white-space:nowrap;padding:8px;gap:6px;font-size:13px}
+html:lang(en) #tabs button svg{transform:rotate(-90deg)}
+@media(max-height:735px){
+  #language:not([hidden])+.shore{width:155px;padding-top:12px}
+}

@@ -113,6 +113,11 @@ def check(root, exe, resources, previous_package=None):
     cleanup('purge', backup=True, destination=str(project), error='工程')
     assert cleanup('purge', backup=True)['cancelled']
     assert cleanup('reset', cancel=True) is None
+    preference = base/'ui-language.json'
+    preference.write_bytes(b'unrecognized')
+    cleanup('purge', backup=False, error='语言')
+    assert preference.read_bytes()==b'unrecognized'
+    preference.write_bytes(b'"en"')
     assert saved_config == config.read_bytes() and tree(app)==saved_app and tree(ag)==saved_ag
     assert tree(project)==source and tree(records)==original
     print('PASS 未完成任务、未选插件、取消、缺确认、导出取消及失败零删除',flush=True)
@@ -180,6 +185,7 @@ def check(root, exe, resources, previous_package=None):
     assert app.exists() and not ag.exists() and not market.exists() and not cache.exists()
     assert not (base/'connections').exists() and tree(records)==original
     assert MARKET not in config.read_text()
+    assert preference.read_bytes()==b'"en"'
     assert all(row['state']['action']=='install' for row in json.loads(run(binary,'--connections'))['hosts'])
     connect()
     assert tree(records)==original and tree(ag)==saved_ag
@@ -193,6 +199,7 @@ def check(root, exe, resources, previous_package=None):
     assert cleanup('app')['removed']
     assert not app.exists() and tree(other)==saved_app and not ag.exists() and not market.exists()
     assert tree(records)==original and tree(project)==source
+    assert preference.read_bytes()==b'"en"'
     add_app()
     connect()
     assert tree(records)==original
@@ -202,6 +209,7 @@ def check(root, exe, resources, previous_package=None):
     reply = cleanup('purge',backup=True,destination=str(out))
     backup = Path(reply['backup'])
     assert reply['purged'] and reply['removed'] and not app.exists() and not ag.exists()
+    assert not preference.exists()
     assert backup.parent==out and tree(backup)==original
     assert all(tree(out)[f]==h for f,h in before.items())
     assert not tree(records) and tree(other)==saved_app and tree(project)==source
@@ -225,8 +233,8 @@ def check(root, exe, resources, previous_package=None):
         hook(action='enable')
         hook(action='pause')
         prior=tree(records)
-        assert (cache/'2.2.0-preview.3').is_dir()
-        assert json.loads((ag/'plugin.json').read_bytes())['version']=='2.2.0-preview.3'
+        assert (cache/'2.2.0-preview.4').is_dir()
+        assert json.loads((ag/'plugin.json').read_bytes())['version']=='2.2.0-preview.4'
         app.rename(home/'暂存旧应用')
         add_app()
         menu=cleanup()

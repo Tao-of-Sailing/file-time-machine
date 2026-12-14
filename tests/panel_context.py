@@ -112,6 +112,33 @@ def test(base, binary):
         for name in ('launcher.html', 'plugin.json'):
             shutil.copy2(ROOT/'integrations/file-time-machine'/name, plugin/name)
 
+    # No project identity, conversation, storage or model required.
+    pref = support/'FileTimeMachinePlugin/ui-language.json'
+    with Panel(exe,env,plugin) as codex, Panel(exe,env,plugin,True) as ag:
+        codex.init()
+        ag.init()
+        assert codex.call(None)['ui_language'] == ag.call(None)['ui_language'] == 'zh-CN'
+        assert not pref.exists()
+        assert codex.call(None,'set_ui_language',language='en') == {'ui_language':'en'}
+        assert ag.call(None)['ui_language']=='en'
+        ag.call(None,'set_ui_language',language='../en',error=True)
+        assert codex.call(None)['ui_language']=='en'
+        assert ag.call(None,'set_ui_language',language='zh-CN')['ui_language']=='zh-CN'
+        assert codex.call(None)['ui_language']=='zh-CN'
+        pref.unlink()
+        marker = base/'untouched'
+        marker.write_bytes(b'"en"')
+        pref.symlink_to(marker)
+        assert codex.call(None)['ui_language']=='zh-CN'
+        codex.call(None,'set_ui_language',language='zh-CN',error=True)
+        assert marker.read_bytes()==b'"en"' and pref.is_symlink()
+        pref.unlink()
+        pref.write_bytes(b'other')
+        ag.call(None,'set_ui_language',language='en',error=True)
+        assert pref.read_bytes()==b'other'
+        pref.unlink()
+        assert not list(records.glob('*/exports/rounds.json'))
+
     def hook(kind, project=left):
         event = dict(conversationId=CHAT, workspacePaths=[str(project)], cwd=str(project),
                      transcriptPath=str(home/'.gemini/antigravity/brain'/CHAT/'log'),

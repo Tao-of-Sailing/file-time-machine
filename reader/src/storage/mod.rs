@@ -4,6 +4,7 @@ mod policy;
 mod sessions;
 pub mod uninstall;
 pub mod installation;
+pub mod language;
 pub(crate) use sessions::Sessions;
 use crate::fs_at::{self, Dir, Kind};
 use crate::store::{hex, Error, Result, Store};

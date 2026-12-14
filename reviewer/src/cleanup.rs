@@ -50,6 +50,7 @@ struct Plan {
     caches: [Result<Files>; 2],
     application: Result<Files>,
     history: Result<Value>,
+    preference: Result<Files>,
 }
 #[derive(Clone, Copy, PartialEq)]
 struct Choice {
@@ -91,6 +92,18 @@ fn same<T: PartialEq>(old: &Result<T>, new: &Result<T>) -> Result<()> {
     Ok(())
 }
 
+fn language_file(profile: &Profile) -> Result<Files> {
+    let path = profile.base.join(ftm_reader::storage::language::FILE);
+    let mut files = Files::default();
+    if let Some(bytes) = local(disk::bytes(&path))? {
+        if !matches!(bytes.as_slice(), b"\"en\"" | b"\"zh-CN\"") {
+            return Err("无法核对界面语言偏好文件，已保留。".into());
+        }
+        files.add_bytes(&path, &bytes);
+    }
+    Ok(files)
+}
+
 impl Plan {
     fn inspect(records: &Records) -> Result<Self> {
         let profile = desktop::profile()?;
@@ -101,6 +114,7 @@ impl Plan {
             caches: [profile.connections("codex"), profile.connections("antigravity")],
             application: desktop::application(&profile),
             history: local(records.summary()),
+            preference: language_file(&profile),
             profile,
         })
     }
@@ -118,6 +132,7 @@ impl Plan {
                 self.ag.as_ref(),
                 self.sources.as_ref().map(|s| &s.files),
                 self.application.as_ref(),
+                self.preference.as_ref(),
                 self.caches[0].as_ref(),
                 self.caches[1].as_ref(),
             ]
@@ -135,7 +150,7 @@ impl Plan {
             "codex":issue(self.codex.as_ref().err().or(self.caches[0].as_ref().err())),
             "antigravity":issue(self.ag.as_ref().err().or(self.caches[1].as_ref().err())),
             "reset":issue(self.sources.as_ref().err()),"app":issue(self.application.as_ref().err()),
-            "purge":issue(self.history.as_ref().err())
+            "purge":issue(self.history.as_ref().err().or(self.preference.as_ref().err()))
         }})
     }
     fn check(&self, c: Choice, fresh: &Self) -> Result<()> {
@@ -164,6 +179,7 @@ impl Plan {
         }
         if c.purge {
             same(&self.history, &fresh.history)?;
+            same(&self.preference, &fresh.preference)?;
         }
         Ok(())
     }
@@ -180,6 +196,9 @@ impl Plan {
             for cache in &self.caches {
                 checked(cache)?.preflight()?;
             }
+        }
+        if c.purge {
+            checked(&self.preference)?.preflight()?;
         }
         if c.app {
             desktop::check_application(&self.profile)?;
@@ -215,6 +234,8 @@ impl Plan {
             same(&self.application, &desktop::application(p))?;
             if let Some(purge) = purge {
                 local(purge.recheck())?;
+                same(&self.preference, &language_file(p))?;
+                checked(&self.preference)?.remove()?;
             }
             desktop::remove_application(p, checked(&self.application)?)?;
             let _ = disk::empty(&p.base);

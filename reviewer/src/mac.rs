@@ -56,6 +56,13 @@ fn previous_resource(version: &str, file: &str, actual: &[u8]) -> bool {
         ("2.2.0-preview.1", "launcher.html") => "a81939fda45e981698f5f5379878ae6aa204e26f102d8cc13908ee719c58598d",
         ("2.2.0-preview.2", "launcher.html") => "73e1d95c45f25de873bca01dd386cd412acd5be3eb543cd9cb926eed45200825",
         ("2.2.0-preview.3", "launcher.html") => "6f4d4055bd067bd3557dcd39beca782d40e5431534ca712e59d1ef8c26d95c31",
+        // Local preview and public distribution used different author credits.
+        ("2.2.0-preview.4", MANIFEST) => return matches!(ftm_reader::sha256(actual).as_str(),
+            "ec7efaec3d4ba285fc2d82306590f98cc47a8e60ee2a79bb57868d40fd4d5308" |
+            "4b109c6ac14ffcc3764cb44bf2f10ed50bcfd1743ad1a5d5c3811d9627057404"),
+        ("2.2.0-preview.4", "launcher.html") => return matches!(ftm_reader::sha256(actual).as_str(),
+            "fcea941358480e33ce39c8c768498535215774a9798f7e1e2ffba030d944e658" |
+            "14b72a3814eddd2b01eedd5da37ee4a24139e37ff9f5818ae8ab95c9e4332efd"),
         ("2.1.0-preview.3" | "2.1.0-preview.4", "skills/task-history/SKILL.md") =>
             "ad91023f186edda39b5545ba681ffc04b143ebf8f86d4129f7a8f02e864629b3",
         _ => return false,
@@ -80,7 +87,9 @@ fn matches_plugin(template: &Path, installed: &Path, exe: &Path, hook: &str, ver
                     expected["hooks"][event][0]["hooks"][0]["command"] = json!(hook);
                 }
             }
-            if serde_json::from_slice::<Value>(&actual).ok() != Some(expected) { return Ok(None) }
+            if serde_json::from_slice::<Value>(&actual).ok() != Some(expected)
+                && !(current["version"] != version && file == MANIFEST && previous_resource(version, file, &actual))
+            { return Ok(None); }
         } else {
             let expected = fs::read_to_string(template.join(file)).map_err(|_| UNKNOWN)?;
             let expected = expected.replace(current["version"].as_str().ok_or(UNKNOWN)?, version);
@@ -198,7 +207,7 @@ fn inspect() -> Result<Value, &'static str> {
         return Ok(repair("安装源或缓存缺少插件文件。确认后会备份原目录，并重新准备安装源。"));
     }
     if let Some(v) = old.as_ref().filter(|v| *v < &current) {
-        if matches!(v.to_string().as_str(), "2.1.0-preview.3" | "2.1.0-preview.4" | "2.2.0-preview.1" | "2.2.0-preview.2" | "2.2.0-preview.3") {
+        if matches!(v.to_string().as_str(), "2.1.0-preview.3" | "2.1.0-preview.4" | "2.2.0-preview.1" | "2.2.0-preview.2" | "2.2.0-preview.3" | "2.2.0-preview.4") {
             let previous = market.join(format!("plugins/{NAME}-{v}"));
             if inspect_location(&home, &exe, &template, &previous, &v.to_string())? == Some(Location::Other) {
                 let mut state = moved();

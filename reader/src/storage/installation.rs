@@ -9,7 +9,7 @@ use std::path::Path;
 const UNSAFE: Error = Error::Message("安装路径有链接、特殊文件或未确认的内容。已保留原文件。");
 const CHANGED: Error = Error::Message("安装内容已变化，请重新检查。");
 
-fn directory(path: &Path) -> Result<Dir> {
+pub(super) fn directory(path: &Path) -> Result<Dir> {
     if !path.is_absolute()
         || path
             .components()

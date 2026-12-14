@@ -1,0 +1,175 @@
+name: Test and build File Time Machine
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  RUST_TOOLCHAIN: 1.100.1
+  PYTHONUTF8: "1"
+  PYTHONDONTWRITEBYTECODE: "1"
+
+jobs:
+  test:
+    name: Source and tests · ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, windows-2025]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+          package-manager-cache: false
+      - name: Check public sources and interface language
+        run: |
+          python scripts/verify.py
+          python scripts/check_preview.py version
+          node tests/i18n.cjs
+          node tests/panel.cjs
+        shell: bash
+      - name: Test Rust core on the native OS
+        shell: bash
+        run: |
+          rustup toolchain install "$RUST_TOOLCHAIN" --profile minimal
+          cargo +"$RUST_TOOLCHAIN" test --locked --manifest-path reader/Cargo.toml
+          if [[ "$RUNNER_OS" == macOS ]]; then
+            cargo +"$RUST_TOOLCHAIN" test --locked --manifest-path reviewer/Cargo.toml
+          fi
+
+  packages:
+    name: Build and verify both ZIPs
+    needs: test
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && !github.event.deleted)
+    runs-on: macos-15
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+          package-manager-cache: false
+      - name: Match the version and pin the cross compiler
+        shell: bash
+        run: |
+          test "$(uname -m)" = arm64
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            python scripts/check_preview.py version --tag "$GITHUB_REF_NAME"
+          fi
+          rustup toolchain install "$RUST_TOOLCHAIN" --profile minimal --target x86_64-pc-windows-gnullvm
+          echo "RUSTUP_TOOLCHAIN=$RUST_TOOLCHAIN" >> "$GITHUB_ENV"
+          echo "CARGO_TARGET_DIR=$RUNNER_TEMP/ftm-target" >> "$GITHUB_ENV"
+          cargo +"$RUST_TOOLCHAIN" fetch --locked --manifest-path reviewer/Cargo.toml \
+            --target aarch64-apple-darwin --target x86_64-pc-windows-gnullvm
+          cd "$RUNNER_TEMP"
+          tool=llvm-mingw-20261117-ucrt-macos-universal
+          curl --proto '=https' --proto-redir '=https' -fsSL --retry 3 --max-time 240 \
+            "https://github.com/mstorsjo/llvm-mingw/releases/download/20261117/$tool.tar.xz" -o llvm.tar.xz
+          echo '98d340bbb8d46b09ad6886ffba88bd9d5415e131c316de48e6bd7647377446aa  llvm.tar.xz' | shasum -a 256 --check
+          tar -xf llvm.tar.xz
+          echo "$RUNNER_TEMP/$tool/bin" >> "$GITHUB_PATH"
+      - name: Package Apple Silicon and test the real Rust runtime
+        shell: bash
+        run: |
+          python scripts/package.py mac --fetch-notices --output "$RUNNER_TEMP/mac"
+          python scripts/check_preview.py mac --from-dir "$RUNNER_TEMP/mac" --output "$RUNNER_TEMP/dist"
+          python tests/antigravity_desktop.py "$CARGO_TARGET_DIR/release/ftm-review"
+          python tests/panel_context.py "$CARGO_TARGET_DIR/release/ftm-review"
+      - name: Cross-build Windows x64 and check the embedded files
+        shell: bash
+        run: |
+          python scripts/package.py windows --fetch-notices --output "$RUNNER_TEMP/win"
+          python scripts/check_preview.py windows --from-dir "$RUNNER_TEMP/win" --output "$RUNNER_TEMP/dist"
+          cd "$RUNNER_TEMP/dist"
+          shasum -a 256 --check *.zip.sha256
+      - name: Pass the two embedded Windows runtime files to the smoke test
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: windows-test-input
+          path: ${{ runner.temp }}/win/windows-probe/
+          if-no-files-found: error
+          retention-days: 1
+      - name: Save the two user ZIPs and checksums
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: file-time-machine-packages
+          path: ${{ runner.temp }}/dist/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+
+  windows-check:
+    name: Test the packaged Rust runtime on Windows x64
+    needs: packages
+    runs-on: windows-2025
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: windows-test-input
+          path: ${{ runner.temp }}/windows-probe
+      - name: Test both host adapters with an isolated user profile
+        shell: pwsh
+        run: python scripts/check_preview.py windows-test --from-dir "$env:RUNNER_TEMP/windows-probe"
+
+  draft:
+    name: Create an unpublished release for review
+    needs: [packages, windows-check]
+    # Manual runs never create releases, even when run on a tag.
+    if: github.event_name == 'push' && github.event.created && startsWith(github.ref, 'refs/tags/v') && github.repository == 'Tao-of-Sailing/file-time-machine'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    concurrency: draft-${{ github.ref }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: file-time-machine-packages
+          path: dist
+      - name: Verify both hashes and prepare a draft only
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        shell: bash
+        working-directory: dist
+        run: |
+          version=${GITHUB_REF_NAME#v}
+          files=("file-time-machine-$version-macos-arm64-adhoc.zip" "file-time-machine-$version-windows-x64-unsigned.zip")
+          for file in "${files[@]}"; do
+            test -s "$file"
+            test "$(sha256sum "$file")" = "$(cat "$file.sha256")"
+          done
+          if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
+            echo "A release or draft already exists. Review it manually."
+            exit 1
+          fi
+          options=()
+          if [[ "$version" == *-preview.* ]]; then options+=(--prerelease); fi
+          gh release create "$GITHUB_REF_NAME" --draft --verify-tag "${options[@]}" \
+            --title "File Time Machine $GITHUB_REF_NAME" \
+            --notes "Pending maintainer review. Apple Silicon Mac uses an ad hoc signature. Windows x64 is unsigned." \
+            "${files[@]}" "${files[@]/%/.sha256}"

@@ -92,7 +92,7 @@ def check(area, binary):
     print('连接状态通过　握手前未连接、并行客户端、正常退出、意外退出与跨端隔离')
 
     tools = rpc('tools/list')['tools']
-    assert [t['name'] for t in tools] == ['launcher','current_rounds','browse_history','open_round','open_chat','rename_round','recording']
+    assert [t['name'] for t in tools] == ['launcher','set_ui_language','current_rounds','browse_history','open_round','open_chat','rename_round','recording']
     entry = tools[0]['_meta']
     assert entry['com.google.antigravity/ui']['entrypoints'] == [{'type':'aux_pane','title':'文件时光机'}]
     assert 'openai/ui' not in entry
@@ -335,6 +335,9 @@ def check(area, binary):
     previous = path.read_text()
     store = support/'FileTimeMachineRecords'/call()['project_id']
     versions = {}
+    # Changing display language never changes the task, its title or its bytes.
+    assert call('set_ui_language', language='en')['ui_language']=='en'
+    assert call(codex=True)['ui_language']=='en'
     for number, tool in enumerate(('codex', 'antigravity', 'codex'), 1):
         version = f'接力 V{number}'
         if tool == 'codex':
@@ -355,6 +358,7 @@ def check(area, binary):
         assert latest['tool']==tool and latest['before']==rows[-1]['checkpoint']
         assert latest['changes']=={path.name:'修改'} and latest['status']=='completed'
         assert latest['name']==('Codex 写入初稿' if tool=='codex' else '校订观测')
+        assert latest['display_title']=='修改 '+path.name
         versions[latest['checkpoint']] = (version+'\r\n').encode()
         for point, raw in versions.items():
             manifest = json.loads((store/'checkpoints'/f'{point}.json').read_bytes())
@@ -379,6 +383,10 @@ def check(area, binary):
     assert rename('其他目录',context='different',error=True)
     assert rename('过长'*30,error=True)
     assert rename('第三次接力')['manual_title']=='第三次接力'
+    unchanged = {f:hashlib.sha256(f.read_bytes()).digest() for f in store.rglob('*') if f.is_file()}
+    assert call('set_ui_language', codex=True, language='zh-CN')['ui_language']=='zh-CN'
+    assert call()['ui_language']=='zh-CN' and call()['rounds'][-1]['display_title']=='第三次接力'
+    assert unchanged=={f:hashlib.sha256(f.read_bytes()).digest() for f in store.rglob('*') if f.is_file()}
     assert rename('不应覆盖',codex=True,error=True)
     cross=call(codex=True)['rounds'][-1]
     assert cross['display_title']=='第三次接力' and cross['name']==latest['name']
@@ -387,6 +395,16 @@ def check(area, binary):
     assert rename('','原文校对')['manual_title']==''
     assert call()['rounds']==rows and original==(store/'exports/rounds.json').read_bytes()
     print('标题通过　真实清单、人工命名、两端持久化、错工程与陈旧写入拒绝、恢复原名及原始记录不变')
+    # Exercise a real English task in a later round so the handoff pointer stays intact.
+    pre(92,lastUserInput='Update '+path.name)
+    path.write_bytes(b'English task\r\n')
+    hook('Stop',lastUserInput='Update '+path.name)
+    item=call(codex=True)['rounds'][-1]
+    assert item['name']=='Update '+path.name and item['display_title']=='Updated '+path.name, item
+    assert call('set_ui_language',language='en')['ui_language']=='en'
+    assert call(codex=True)['rounds'][-1]==item
+    assert call('set_ui_language',language='zh-CN')['ui_language']=='zh-CN'
+    print('界面独立通过　英文界面中文任务、中文界面英文任务、手改标题和历史库散列不变')
     return project, support/'FileTimeMachineRecords'/call()['project_id'], cross_round, path.name
 
 

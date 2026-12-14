@@ -25,6 +25,10 @@
 
 [English](README.md) | **简体中文**
 
+**源码新增双语界面 · `2.3.0-preview.1`**
+
+在首页鲸尾上方选择**简体中文**（默认）或 **English**，也可以点击两个聊天侧栏页脚的地球图标。应用和两个面板共用本机偏好。自动标题跟随任务语言。切换界面不会翻译任务、手动标题、路径、笔记、图片和原文，也不会调用在线翻译或额外消耗模型 Token。[自动构建与草稿审核](docs/BUILDING.md)
+
 ---
 
 ![文件时光机宣传主视觉图：展示 Tauri 双栏书页差异窗口与深色对话侧栏时间线联动](docs/media/hero-file-time-machine.zh-CN.jpg)
@@ -71,7 +75,7 @@ flowchart LR
 - **身份不明时拒绝误绑定：** 工程绑定依赖真实目录信号。新聊天若缺少可信身份，面板先保持中性等待，同时允许只读浏览本机已有历史，不猜测同名或最近目录。多根歧义、符号链接、敏感过滤项、超限文件（仅记录信息）与失联来源均会明确标示。
 - **按任务边界记录，无需额外模型调用：** 自动记录以任务结束时的真实净变化为准，无净变化时不增加轮次；并发编辑导致归属不明时如实保留未知状态。
 - **非云同步或任意恢复工具：** 全部数据仅存于本机。删除前未曾留存原文的文件（或因超限/敏感规则跳过的文件）无法凭空恢复；历史库可能包含工程正文，请按项目数据级别妥善保护。
-- **界面语言与插件接入方式：** `v2.2.0-preview.4` 桌面端与侧栏面板当前为简体中文（双语界面留待后续版本）。宿主插件依赖应用「连接与历史」页完成安装绑定，并须由用户本人审核 Hooks；请勿直接把 `integrations/` 下的源码模板复制到宿主目录当作已安装插件。
+- **界面语言与插件接入方式：** 已发布的 `v2.2.0-preview.4` 提供简体中文。本次源码新增英文界面。宿主插件依赖应用「连接与历史」页完成安装绑定，并须由用户本人审核 Hooks；请勿直接把 `integrations/` 下的源码模板复制到宿主目录当作已安装插件。
 
 ---
 
@@ -120,6 +124,7 @@ if ($actual -eq $expected) { "OK" } else { throw "SHA-256 mismatch" }
 python3 -B scripts/verify.py
 work="$(mktemp -d)"
 export CARGO_TARGET_DIR="$work/target"
+node tests/i18n.cjs
 node tests/panel.cjs
 cargo test --locked --manifest-path reader/Cargo.toml
 cargo run --locked --manifest-path reader/Cargo.toml --bin ftm -- --help
@@ -134,6 +139,7 @@ cargo run --locked --manifest-path reviewer/Cargo.toml -- --browse
 py -3.11 -B scripts/verify.py
 $work = Join-Path ([IO.Path]::GetTempPath()) ([guid]::NewGuid().ToString())
 $env:CARGO_TARGET_DIR = Join-Path $work "target"
+node tests/i18n.cjs
 node tests/panel.cjs
 cargo test --locked --manifest-path reader/Cargo.toml
 cargo run --locked --manifest-path reader/Cargo.toml --bin ftm -- --help

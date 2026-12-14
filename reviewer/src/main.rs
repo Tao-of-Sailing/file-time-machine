@@ -2,7 +2,7 @@
 // The parent chooses one immutable installation and one history. The webview never gets a shell.
 use serde_json::{json, Value};
 use tauri::{Manager, menu::{Menu, MenuItem, Submenu}};
-use ftm_reader::Book;
+use ftm_reader::{Book, storage::language};
 use std::io::Write;
 use std::sync::Mutex;
 
@@ -61,6 +61,47 @@ fn open_brand(target: &str) -> Result<(), &'static str> {
 
 #[tauri::command]
 async fn read_book(app: tauri::AppHandle, request: Value) -> Result<Value, String> {
+    if request["op"] == "ui_language" {
+        if let Some(value) = request.get("language") {
+            let state = app.state::<Mutex<Reader>>();
+            let reader = state.lock().map_err(|_| "本地读取器不可用")?;
+            #[cfg(any(target_os="macos", windows))]
+            if !reader.standalone || reader.browse || CLEANING.load(Ordering::Acquire) {
+                return Err("只能从应用首页更改语言。".into());
+            }
+            language::set(value.as_str().unwrap_or("")).map_err(|e|e.message().to_owned())?;
+        }
+        let code = language::current();
+        // A focus event is a read, not a reason to rebuild native chrome.
+        let en = code == "en";
+        static APPLIED: std::sync::atomic::AtomicU8 = std::sync::atomic::AtomicU8::new(0);
+        let selected = if en { 2 } else { 1 };
+        if APPLIED.swap(selected, Ordering::AcqRel) == selected {
+            return Ok(json!({"data":code}));
+        }
+        if let Some(window) = app.get_webview_window("main") {
+            let _ = window.set_title(if en { "File Time Machine · Local Review" } else { "文件时光机 · 本地审阅" });
+        }
+        if let Some(menu) = app.menu() {
+            for item in menu.items().unwrap_or_default() {
+                let Some(sub) = item.as_submenu() else { continue };
+                if let Some(open) = sub.get("history") {
+                    if let Some(open) = open.as_menuitem() {
+                        let _ = open.set_text(if en { "Open Local History…" } else { "打开已有记录…" });
+                    }
+                }
+                // Keep the platform-supplied commands, shortcuts and window roles.
+                let Ok(current) = sub.text() else { continue };
+                for (zh, english) in [("文件","File"), ("编辑","Edit"), ("显示","View"), ("窗口","Window"), ("帮助","Help")] {
+                    if current == zh || current == english {
+                        let _ = sub.set_text(if en { english } else { zh });
+                        break;
+                    }
+                }
+            }
+        }
+        return Ok(json!({"data":code}));
+    }
     if request["op"] == "fullscreen" {
         let window = app.get_webview_window("main").ok_or("审阅窗口已关闭")?;
         let before = window.is_fullscreen().map_err(|_| "无法读取全屏状态")?;
@@ -82,7 +123,7 @@ async fn read_book(app: tauri::AppHandle, request: Value) -> Result<Value, Strin
     }
     tauri::async_runtime::spawn_blocking(move || {
         let request = if request["op"] == "choose" {
-            let Some(dir) = rfd::FileDialog::new().set_title("打开已有记录").pick_folder() else {
+            let Some(dir) = rfd::FileDialog::new().set_title(if language::current()=="en" {"Open Local History"} else {"打开已有记录"}).pick_folder() else {
                 return Ok(json!({"data": null}));
             };
             json!({"op": "choose", "directory": dir})
@@ -114,7 +155,7 @@ async fn read_book(app: tauri::AppHandle, request: Value) -> Result<Value, Strin
                 Some(op) if op.starts_with("cleanup_") => {
                     CLEANING.store(op == "cleanup_apply", Ordering::Release);
                     let result = reader.cleanup.handle(&request, || rfd::FileDialog::new()
-                        .set_title("选择备份位置，将新建文件夹并核验每个文件").pick_folder());
+                        .set_title(if language::current()=="en" {"Choose a backup location. A new folder will be created and each file verified."} else {"选择备份位置，将新建文件夹并核验每个文件"}).pick_folder());
                     CLEANING.store(false, Ordering::Release);
                     let data = result?;
                     if data["handoff"] == true { app.exit(0); }
@@ -131,7 +172,7 @@ async fn read_book(app: tauri::AppHandle, request: Value) -> Result<Value, Strin
                     let path = request["path"].as_str().ok_or("请选择文件")?;
                     let name = std::path::Path::new(path).file_name().and_then(|s|s.to_str()).ok_or("无效文件名")?;
                     if name.contains([':', '\\', '/']) { return Err("无效文件名".into()); }
-                    let Some(to) = rfd::FileDialog::new().set_title("另存到工程外，不覆盖已有文件")
+                    let Some(to) = rfd::FileDialog::new().set_title(if language::current()=="en" {"Save a new copy outside the project"} else {"另存到工程外，不覆盖已有文件"})
                         .set_file_name(name).save_file() else { return Ok(json!({"data":null})); };
                     let data = ftm_reader::storage::save_copy(&request, &to).map_err(|e|e.message().to_owned())?;
                     return Ok(json!({"data":data}));
@@ -189,7 +230,16 @@ fn main() {
         .menu(|app| {
             let menu = Menu::default(app)?;
             let open = MenuItem::with_id(app, "history", "打开已有记录…", true, Some("CmdOrCtrl+O"))?;
-            let file = Submenu::with_items(app, "文件", true, &[&open])?;
+            // Both desktop targets already have a File menu.
+            for item in menu.items()? {
+                if let Some(file) = item.as_submenu() {
+                    if file.text()? == "File" {
+                        file.insert(&open, 0)?;
+                        return Ok(menu);
+                    }
+                }
+            }
+            let file = Submenu::with_id_and_items(app, "file-menu", "File", true, &[&open])?;
             menu.insert(&file, if cfg!(target_os="macos") { 1 } else { 0 })?;
             Ok(menu)
         })

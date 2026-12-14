@@ -118,7 +118,10 @@ def build(area,fixtures=None):
     from mac_connections import intercept_setup, SETUP_PROBE
     intercept_setup(pkg)
     config=pkg/'tauri.conf.json'
-    config.write_text(config.read_text().replace('local.file-time-machine.review','local.file-time-machine.qa22'))
+    # A covered test window must continue polling UI assertions. This option
+    # belongs only to the disposable QA build, never to the shipped app.
+    config.write_text(config.read_text().replace('local.file-time-machine.review','local.file-time-machine.qa22')
+                      .replace('"center": true', '"backgroundThrottling": "disabled", "center": true'))
     p=pkg/'Cargo.toml'
     p.write_text(p.read_text().replace('name = "ftm-review"','name = "ftm-review-shots"').replace('tauri = {', '''objc2-web-kit = { version="0.3.2", default-features=false, features=["WKSnapshotConfiguration","WKWebView","objc2-app-kit","block2"] }
 objc2-app-kit = { version="0.3.2", default-features=false, features=["NSImage","NSWindow","NSEvent","NSGraphicsContext"] }
@@ -131,10 +134,36 @@ tauri = {'''))
 fn qa_case() -> String { std::env::var("FTM_CASE").unwrap() }
 #[tauri::command]
 async fn capture(window: tauri::WebviewWindow, name: String) -> Result<(), String> {
+    if let Some(lang)=name.strip_prefix("menu:") {
+        let mut count = 0;
+        let en = lang == "en";
+        let title = window.title().map_err(|e|e.to_string())?;
+        if !title.starts_with(if en { "File Time Machine" } else { "文件时光机" }) {
+            return Err(format!("Wrong title: {title}"));
+        }
+        for item in window.app_handle().menu().unwrap().items().unwrap(){
+            if let Some(file) = item.as_submenu(){
+                let name = file.text().unwrap();
+                if name=="文件" || name=="File" {
+                    count+=1;
+                    if name!=(if en {"File"} else {"文件"}) || file.get("history").is_none(){
+                        return Err(format!("Missing history menu: {name}"));
+                    }
+                }
+            }
+        }
+        if count!=1{return Err(format!("Expected one File menu, got {count}"));}
+        return Ok(())
+    }
+    if let Some(lang)=name.strip_prefix("language:") {
+        assert!(std::path::PathBuf::from(std::env::var_os("HOME").unwrap()).join(".qa-fixture").is_file());
+        return ftm_reader::storage::language::set(lang).map_err(|e|e.message().into());
+    }
     if let Some(key)=name.strip_prefix("key:") {
         // Send to this one disposable NSWindow only, not the system event queue.
         let (code,ch)=match key {
             "tab"=>(48,9), "down"=>(125,0xf701), "escape"=>(53,27), "space"=>(49,32),
+            "right"=>(124,0xf703), "left"=>(123,0xf702),
             _=>return Err("unknown QA key".into()),
         };
         return window.with_webview(move |w|unsafe{
@@ -177,6 +206,11 @@ async fn capture(window: tauri::WebviewWindow, name: String) -> Result<(), Strin
 ''')
     with (pkg/'web/compare.js').open('a') as out:
         out.write('\n'+(ROOT/'tests/desktop_views.js').read_text())
+    # WKWebView can retain preferences across builds even when HOME is isolated.
+    key = 'ftm.qa.reading.' + os.urandom(10).hex()
+    for name in ('app.js', 'cleanup.js', 'compare.js'):
+        js = pkg/'web'/name
+        js.write_text(js.read_text().replace('ftm.reading', key))
     # In the throwaway build only, make the native folder picker return
     # cancellation, an unsafe destination, then the fixture's export folder.
     src=p.read_text()
@@ -192,19 +226,13 @@ async fn capture(window: tauri::WebviewWindow, name: String) -> Result<(), Strin
             0=>None, 1=>Some(home.join("测试时光机")), _=>Some(home.join("导出"))
         }
     }'''+src[b:])
-    # WKWebView can reuse its preferences across temporary HOME directories.
-    # Share one key only between windows in the same disposable test run.
-    for script in (pkg/'web').glob('*.js'):
-        text=script.read_text()
-        if 'ftm.reading' in text:
-            script.write_text(text.replace('ftm.reading', 'ftm.reading.'+area.name))
     sp.run(['cargo','build','--offline','-j4'],check=True,cwd=pkg)
     exe=area/'ftm-review-shots'
     shutil.copy2(Path(os.environ['CARGO_TARGET_DIR'])/'debug/ftm-review-shots',exe)
     return exe
 
 
-def temporary_install(area,home,env,exe,archive):
+def temporary_install(area,home,env,exe,archive,connect=True):
     from uninstall import PLUGIN
     assert archive and home.parent==area and (home/'.qa-fixture').is_file()
     assert env['CODEX_HOME']==str(home/'.codex') and env['HOME']==str(home)
@@ -213,6 +241,8 @@ def temporary_install(area,home,env,exe,archive):
     local('/usr/bin/ditto','-x','-k',archive.resolve(strict=True),area/'package')
     local('/bin/sh',area/'reviewer/macos-app.sh',exe,home/'Applications',area/'package/文件时光机.app/Contents/Resources')
     app=home/'Applications/文件时光机.app/Contents/MacOS/ftm-review'
+    if not connect:
+        return app
     cli=os.environ['FTM_TEST_CODEX_CLI']
     for host in json.loads(local(app,'--connections'))['hosts']:
         assert host['state']['action']=='install'
@@ -235,9 +265,14 @@ def run(binary,output,which,archive):
         (home/'.qa-fixture').touch()
         env={'HOME':str(home),'CODEX_HOME':str(home/'.codex'),'TMPDIR':str(home/'tmp')+'/',
              'LANG':'en_US.UTF-8','PATH':'/usr/bin:/bin:/usr/sbin:/sbin','FTM_SHOTS':str(area)}
-        store,selected=seed(home,env,binary.resolve(),'large' in which)
+        if 'first' in which:
+            assert which==['first'], 'Use a separate empty profile for the first launch'
+            store,selected=home/'empty',''
+            which=['first','reopen']
+        else:
+            store,selected=seed(home,env,binary.resolve(),'large' in which)
         exe=build(area,panel(home,env,binary.resolve()) if 'panel' in which else None)
-        args={'panel':['--browse'],'storage':[], 'cleanup':[], 'purge':[], 'browse':['--browse'],'book':['--native','--history',store,
+        args={'first':[],'reopen':[],'panel':['--browse'],'storage':[], 'cleanup':[], 'purge':[], 'browse':['--browse'],'book':['--native','--history',store,
               '--round',selected,'--path','观测/十二月.md']}
         args['large']=[*args['book'][:-1],'观测/观测报告.html']
         args['preferences']=args['fullscreen']=args['book']
@@ -246,6 +281,10 @@ def run(binary,output,which,archive):
                     for folder in ('checkpoints','exports','objects') for f in (store/folder).rglob('*') if f.is_file()}
         for start in which:
             test_exe=exe
+            if start=='first':
+                empty_app=test_exe=temporary_install(area,home,env,exe,archive,connect=False)
+            if start=='reopen':
+                test_exe=empty_app
             if start in ('cleanup','purge'):
                 from uninstall import tree
                 if start=='purge':
@@ -270,6 +309,9 @@ def run(binary,output,which,archive):
                            check=True,stdout=sp.DEVNULL)
                 pic.unlink()
             assert result.returncode==0 and 'QA PASS' in result.stdout and 'FAIL' not in result.stdout
+            if start in ('first','reopen'):
+                assert not list(home.rglob('rounds.json')) and not any((home/'.codex').iterdir())
+                assert not (home/'.gemini/config/plugins/file-time-machine').exists()
             if start=='storage':
                 assert not orphan.exists() and original==preserved(), '清理只能移除本次测试的孤立对象'
             if start in ('cleanup','purge'):
@@ -288,7 +330,7 @@ if __name__=='__main__':
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('binary',type=Path)
     parser.add_argument('output',type=Path)
-    parser.add_argument('cases',nargs='+',choices=['storage','book','browse','large','preferences','panel','fullscreen','cleanup','purge'])
+    parser.add_argument('cases',nargs='+',choices=['first','storage','book','browse','large','preferences','panel','fullscreen','cleanup','purge'])
     parser.add_argument('--mac-archive',type=Path)
     args=parser.parse_args()
     run(args.binary,args.output,args.cases,args.mac_archive)

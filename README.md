@@ -25,6 +25,10 @@
 
 **English** | [简体中文](README.zh-CN.md)
 
+**Bilingual interface in source · `2.3.0-preview.1`**
+
+Choose **简体中文** (default) or **English** above the whale on the home screen, or select the globe in either chat panel. The app and panels share one local setting. Switching language leaves tasks, titles, paths, notes, images and file contents alone. Titles use the task language. There is no translation service or extra model call. [Automated builds and draft review](docs/BUILDING.md)
+
 ---
 
 ![File Time Machine editorial product hero showing the Tauri side-by-side book diff spread paired with the linked dark chat sidebar timeline using synthetic coastal test fixtures](docs/media/hero-file-time-machine.jpg)
@@ -71,7 +75,7 @@ flowchart LR
 - **Strict identity boundary:** Project binding relies on a verified real workspace path. When a new chat lacks trusted identity, the panel waits neutrally while allowing read-only browsing of existing local history. Multi-root ambiguity, symlinks, ignored/sensitive filters, oversized files (metadata-only above limits), and disconnected sources are surfaced rather than guessed.
 - **Task-boundary recording with zero extra model calls:** Recording triggers at task boundaries and skips saving rounds with zero net content change. Attribution stays marked as unknown whenever concurrent edits cannot be assigned unambiguously.
 - **Not a cloud backup or arbitrary recovery tool:** Everything stays on the local machine. Deleted files whose original bytes were never saved before deletion (or skipped due to size/filter limits) cannot be reconstructed. Because history objects may contain sensitive project contents, protect the external history directory with the same care as your project files.
-- **Language & plugin installation scope:** The desktop UI and chat panel in `v2.2.0-preview.4` are currently in Simplified Chinese (bilingual UI is left for future releases). Host plugins require user-confirmed setup and explicit user review of lifecycle Hooks through the app's Connections view; do not copy raw templates under `integrations/` manually as installed plugins.
+- **Language & plugin installation scope:** The downloadable `v2.2.0-preview.4` has a Chinese UI. This source revision adds English. Host plugins require user-confirmed setup and explicit user review of lifecycle Hooks through the app's Connections view; do not copy raw templates under `integrations/` manually as installed plugins.
 
 ---
 
@@ -120,6 +124,7 @@ Prerequisites: Xcode Command Line Tools, Rust/Cargo, Python 3.11+, Node.js.
 python3 -B scripts/verify.py
 work="$(mktemp -d)"
 export CARGO_TARGET_DIR="$work/target"
+node tests/i18n.cjs
 node tests/panel.cjs
 cargo test --locked --manifest-path reader/Cargo.toml
 cargo run --locked --manifest-path reader/Cargo.toml --bin ftm -- --help
@@ -134,6 +139,7 @@ Prerequisites: Python launcher (`py -3.11`), Rust/Cargo, Visual Studio C++ Build
 py -3.11 -B scripts/verify.py
 $work = Join-Path ([IO.Path]::GetTempPath()) ([guid]::NewGuid().ToString())
 $env:CARGO_TARGET_DIR = Join-Path $work "target"
+node tests/i18n.cjs
 node tests/panel.cjs
 cargo test --locked --manifest-path reader/Cargo.toml
 cargo run --locked --manifest-path reader/Cargo.toml --bin ftm -- --help

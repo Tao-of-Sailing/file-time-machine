@@ -225,9 +225,9 @@ def check_connections(root, exe, archive):
                     for file in ('launcher.html','skills/task-history/SKILL.md','.codex-plugin/plugin.json')}
             key=json.loads(source['.codex-plugin/plugin.json'])['version']
             published[key]=source
-            if key=='2.2.0-preview.3':
+            if key=='2.2.0-preview.4':
                 previous_package=Path(old_archive).resolve(strict=True)
-    for old in ['2.1.0-preview.3','2.1.0-preview.4','2.2.0-preview.1','2.2.0-preview.2','2.2.0-preview.3']:
+    for old in ['2.1.0-preview.3','2.1.0-preview.4','2.2.0-preview.1','2.2.0-preview.2','2.2.0-preview.3','2.2.0-preview.4']:
         previous=folder.with_name('file-time-machine-'+old)
         if previous==folder: continue
         folder.rename(previous)

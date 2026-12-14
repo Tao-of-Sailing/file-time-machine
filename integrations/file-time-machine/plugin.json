@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "file-time-machine",
-  "version": "2.2.0-preview.4",
+  "version": "2.3.0-preview.1",
   "description": "在本机记录 Codex 开发任务，按轮次查看文件路径和内容差异。",
   "author": {"name": "航道 Tao.S"},
   "extensions": {"com.openai": {"interface": {

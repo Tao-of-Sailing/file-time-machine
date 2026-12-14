@@ -7,7 +7,7 @@ function focused(){
 function focusLayout(on){
   document.body.classList.toggle('immersive',on)
   $('focusReading').ariaPressed=String(on)
-  $('focusReading').querySelector('span').textContent=on?'切换中…':'专注全屏'
+  $('focusReading').querySelector('span').textContent=on?tr('切换中…'):tr('专注全屏')
 }
 function resetFocus(session,error){
   if(session!==focusSession)return
@@ -57,7 +57,7 @@ $('focusReading').onclick=async()=>{
       if(session!==focusSession)return
       if(active){
         session.ready=true
-        $('focusReading').querySelector('span').textContent='退出全屏'
+        $('focusReading').querySelector('span').textContent=tr('退出全屏')
         session.timer=setTimeout(()=>checkFocus(session),1000)
         return
       }
@@ -67,7 +67,7 @@ $('focusReading').onclick=async()=>{
         if(session!==focusSession)return
       }
     }
-    resetFocus(session,'系统未进入全屏，请稍后重试。')
+    resetFocus(session,tr('系统未进入全屏，请稍后重试。'))
   }catch(e){resetFocus(session,e)}
 }
 document.addEventListener('keydown',e=>{
@@ -145,10 +145,11 @@ function showText({rows}){
     return lo-1
   }
   const y=new Float64Array(rows.length+1)
+  const lineSummary=(i,side)=>tr(i?'新增':'删除')+' '+countUI(rows.filter(r=>r[side+'_mark']).length,' 行','line')
   desk.className='textSheets'
   desk.innerHTML=['old','new'].map((side,i)=>`<section class="paper doc">${version(i?b:a,i?'B':'A')}
-    <div class="lines" tabindex="0" aria-label="${i?'B':'A'} 原文"></div>
-    <div class="folio">${i?'新增':'删除'} ${rows.filter(r=>r[side+'_mark']).length} 行<em>${book.columns.flatMap((c,n)=>c.after&&c.after===(i?b:a)?[num(n)]:[]).join(' / ')}</em></div></section>`).join('')+'<svg id="curves" aria-hidden="true"></svg>'
+    <div class="lines" tabindex="0" aria-label="${i?'B':'A'}${en()?" original":" 原文"}"></div>
+    <div class="folio">${lineSummary(i,side)}<em>${book.columns.flatMap((c,n)=>c.after&&c.after===(i?b:a)?[num(n)]:[]).join(' / ')}</em></div></section>`).join('')+'<svg id="curves" aria-hidden="true"></svg>'
   const panes=[...desk.querySelectorAll('.lines')]
   const svg=$('curves')
   function draw(){
@@ -175,7 +176,7 @@ function showText({rows}){
       }
       current=n
     }
-    const value=hunks.length?`${n+1} / ${hunks.length}`:'无差异'
+    const value=hunks.length?`${n+1} / ${hunks.length}`:tr('无差异')
     if($('where').textContent!==value)$('where').textContent=value
     $('prevHunk').disabled=n<=0
     $('nextHunk').disabled=n>=hunks.length-1
@@ -223,11 +224,11 @@ function showText({rows}){
     const pages=panes.map((pane,i)=>{
       const side=i?'new':'old'
       const body=visible.map(({start,end,fold})=>{
-        if(fold)return `<button class="expandLines" data-from="${start}">展开 ${end-start} 行原文</button>`
+        if(fold)return `<button class="expandLines" data-from="${start}">${en()?'Show '+countUI(end-start,'','line'):'展开 '+(end-start)+' 行原文'}</button>`
         const r=rows[start],number=r[side+'_number'],mark=r[side+'_mark']
         return `<div data-row="${start}" class="lineOfCode ${mark?(i?'add':'remove'):number?'':'gap'}${hunks[current]?.start===start?' here':''}"><i>${number??''}</i><b>${mark}</b><span>${sourceLine(r,side)}</span></div>`
       }).join('')
-      pane.innerHTML=!body?'<p class="empty">空文件</p>':long?space+body+space:body
+      pane.innerHTML=!body?`<p class="empty">${tr('空文件')}</p>`:long?space+body+space:body
       return Array.from(pane.children)
     })
     // Batch geometry reads before stretching the shorter row on each page.
@@ -336,4 +337,13 @@ function showText({rows}){
   locate(hunks.length&&y[hunks[0].start]<panes[0].clientHeight?0:-1)
   draw()
   resizeDesk=layout
+  relabelSheets=()=>{
+    panes.forEach((pane,i)=>{
+      pane.setAttribute('aria-label',(i?'B':'A')+(en()?' original':' 原文'))
+      pane.previousElementSibling.outerHTML=version(i?b:a,i?'B':'A')
+      pane.nextElementSibling.firstChild.data=lineSummary(i,i?'new':'old')
+    })
+    render()
+    locate(current)
+  }
 }

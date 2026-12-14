@@ -7,7 +7,7 @@
 <div id="badge"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="12" rx="2"/><path d="M7 10V7a5 5 0 0 1 10 0v3m-5 5v2"/></svg>本机只读<button id="more" aria-label="更多操作" title="更多操作">···</button></div></header>
 <section id="library" class="paper" hidden>
   <aside>
-    <div class="library-mark">文件时光机　2.2</div>
+    <div class="library-mark">文件时光机　2.3</div>
     <h2>跨 AI 项目记忆</h2>
     <p id="totals"></p>
     <div id="homeNav" hidden>
@@ -15,6 +15,11 @@
       <button id="storagePage" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 4 16 4 16 0V5M4 12c0 4 16 4 16 0"/></svg>存储管理</button>
     </div>
     <button id="chooseStore">打开已有记录…</button>
+    <div id="language" role="group" aria-label="界面语言" hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg>
+      <button data-language="zh-CN" lang="zh-CN" aria-pressed="true">简体中文</button>
+      <button data-language="en" lang="en" aria-pressed="false" tabindex="-1">English</button>
+    </div>
     <div class="shore"><img class="whale" src="whale.png" alt=""><img class="signature" src="signature-primary.svg" alt="航道 Tao.S"></div>
   </aside>
   <article id="homePanel">
@@ -92,5 +97,5 @@
 </main>
 <footer id="status" role="status">正在校验历史记录…</footer>
 <dialog id="dialog"><form method="dialog"><button aria-label="关闭">×</button></form><div id="dialogBody"></div></dialog>
-<script src="app.js"></script><script src="library.js"></script><script src="storage.js"></script><script src="cleanup.js"></script><script src="trace.js"></script><script src="reading.js"></script><script src="compare.js"></script>
+<script src="i18n.js"></script><script src="app.js"></script><script src="library.js"></script><script src="storage.js"></script><script src="cleanup.js"></script><script src="trace.js"></script><script src="reading.js"></script><script src="compare.js"></script>
 </body></html>

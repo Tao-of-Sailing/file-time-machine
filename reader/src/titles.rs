@@ -138,6 +138,57 @@ fn supported(result: &str, changes: &serde_json::Map<String, Value>) -> bool {
     })
 }
 
+// Use the task, never a display preference, to choose the language of
+// generated titles. A file name is not evidence of the user's language.
+fn english_task(task: &str, changes: &serde_json::Map<String, Value>) -> bool {
+    // Keep the ordinary case independent of the number of files in the round.
+    if task.is_ascii() {
+        return task.chars().any(|c| c.is_ascii_alphabetic());
+    }
+    if !task.chars().any(|c| c.is_ascii_alphabetic()) {
+        return false;
+    }
+    let mut words = task.to_owned();
+    for path in changes.keys() {
+        let name = basename(path);
+        if path != name && words.contains(path) {
+            words = words.replace(path, " ");
+        } else if name.contains('.') && words.contains(name) {
+            words = words.replace(name, " ");
+        }
+        if words.trim().is_empty() {
+            return false;
+        }
+    }
+    let text = words.trim_start_matches(|c: char| !c.is_alphabetic());
+    let first = text
+        .split(|c: char| !c.is_ascii_alphabetic())
+        .next()
+        .unwrap_or("");
+    if matches!(
+        first.to_ascii_lowercase().as_str(),
+        "add"
+            | "update"
+            | "fix"
+            | "edit"
+            | "create"
+            | "delete"
+            | "remove"
+            | "change"
+            | "move"
+            | "please"
+            | "rename"
+            | "write"
+            | "replace"
+    ) {
+        return true;
+    }
+    text.chars().any(|c| c.is_ascii_alphabetic())
+        && !text
+            .chars()
+            .any(|c| matches!(c, '\u{3400}'..='\u{9fff}' | '\u{3040}'..='\u{30ff}'))
+}
+
 // The prompt is only safe background, never evidence that work was completed.
 pub(crate) fn suggested(row: &Value) -> String {
     let original = row["name"].as_str().unwrap_or_default();
@@ -152,7 +203,8 @@ pub(crate) fn suggested(row: &Value) -> String {
         return "项目文件变化".into();
     };
     let note = row["note"].as_str().unwrap_or("");
-    if status == "completed" && !note.contains("归属未知") {
+    let english = english_task(original, changes);
+    if !english && status == "completed" && !note.contains("归属未知") {
         if let Some((_, result)) = note.rsplit_once('。') {
             let result = result.trim().trim_start_matches('已').replace('`', "");
             if supported(&result, changes) {
@@ -176,6 +228,19 @@ pub(crate) fn suggested(row: &Value) -> String {
         if names.len() == 3 {
             break;
         }
+    }
+    if english {
+        let action = match verb {
+            "新增" => "Added",
+            "删除" => "Deleted",
+            _ => "Updated",
+        };
+        return match (count, names.first()) {
+            (1, Some(name)) => format!("{action} {}", concise(name, 32)),
+            (1, None) => format!("{action} one file"),
+            (_, Some(name)) => format!("{action} {count} files ({}, …)", concise(name, 16)),
+            _ => format!("{action} {count} files"),
+        };
     }
     if names.is_empty() {
         return format!("{verb} {count} 个文件");
@@ -222,6 +287,28 @@ pub(crate) fn decorate(names: &Names, row: &Value, out: &mut Value) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn titles_follow_tasks_and_never_the_display_language() {
+        let mut row = json!({"id":"round","status":"completed","note":"修改 1。已更新中文.txt",
+            "name":"Update 中文.txt","changed_paths":{"中文.txt":"修改"}});
+        assert_eq!(suggested(&row), "Updated 中文.txt");
+        row["name"] = json!("Could you revise 文档/中文.txt?");
+        row["changed_paths"] = json!({"文档/中文.txt":"修改"});
+        assert_eq!(suggested(&row), "Updated 中文.txt");
+        row["name"] = json!("请更新中文.txt");
+        assert_eq!(suggested(&row), "更新中文.txt");
+        row["changed_paths"] = json!({"notes.md":"修改"});
+        row["name"] = json!("请修改 notes.md");
+        assert_eq!(suggested(&row), "修改 notes.md");
+        row["name"] = json!("Update notes.md");
+        let mut out = json!({});
+        let names = Names::from([("round".into(), "删除 / Rename".into())]);
+        decorate(&names, &row, &mut out);
+        assert_eq!(out["display_title"], "删除 / Rename");
+        assert_eq!(out["suggested_title"], "Updated notes.md");
+        assert_eq!(out["background"], "Update notes.md");
+    }
+
     #[test]
     fn derive_legacy_titles() {
         let files = [
