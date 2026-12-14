@@ -165,7 +165,10 @@ if __name__ == '__main__':
         print(VERSION)
     elif args.operation=='windows-test':
         require(sys.platform=='win32','requires Windows')
-        with TemporaryDirectory() as temp:
+        base = Path(os.environ['LOCALAPPDATA']) / 'Temp' if os.environ.get('LOCALAPPDATA') else None
+        if base and not base.is_dir():
+            base = None
+        with TemporaryDirectory(dir=base) as temp:
             runtime(args.from_dir.resolve()/'文件时光机.exe',Path(temp).resolve()/'测试 用户')
     else:
         package(args.operation,args.from_dir.resolve(),args.output.resolve())
