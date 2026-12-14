@@ -133,8 +133,8 @@ jobs:
           name: windows-test-input
           path: ${{ runner.temp }}/windows-probe
       - name: Test both host adapters with an isolated user profile
-        shell: pwsh
-        run: python scripts/check_preview.py windows-test --from-dir "$env:RUNNER_TEMP/windows-probe"
+        shell: bash
+        run: python scripts/check_preview.py windows-test --from-dir "$RUNNER_TEMP/windows-probe"
 
   draft:
     name: Create an unpublished release for review

@@ -14,6 +14,7 @@ import subprocess
 import sys
 from tempfile import TemporaryDirectory
 import tomllib
+import uuid
 from zipfile import ZipFile
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -165,10 +166,15 @@ if __name__ == '__main__':
         print(VERSION)
     elif args.operation=='windows-test':
         require(sys.platform=='win32','requires Windows')
-        base = Path(os.environ['LOCALAPPDATA']) / 'Temp' if os.environ.get('LOCALAPPDATA') else None
-        if base and not base.is_dir():
-            base = None
-        with TemporaryDirectory(dir=base) as temp:
-            runtime(args.from_dir.resolve()/'文件时光机.exe',Path(temp).resolve()/'测试 用户')
+        base = Path(os.environ['LOCALAPPDATA']) / 'Temp' if os.environ.get('LOCALAPPDATA') else Path(os.environ['TEMP'])
+        # Python 3.13 TemporaryDirectory uses mode 0o700, which injects an OWNER RIGHTS
+        # ACE on Windows. Use a normal inherited directory under %LOCALAPPDATA%\Temp,
+        # matching a real user profile and reader/tests/storage.rs.
+        temp = base / f'ftm-win-check-{uuid.uuid4().hex}'
+        temp.mkdir()
+        try:
+            runtime(args.from_dir.resolve()/'文件时光机.exe', temp.resolve()/'测试 用户')
+        finally:
+            shutil.rmtree(temp, ignore_errors=True)
     else:
         package(args.operation,args.from_dir.resolve(),args.output.resolve())
