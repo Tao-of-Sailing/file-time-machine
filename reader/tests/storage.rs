@@ -63,7 +63,7 @@ fn isolated() {
     if env::var_os("FTM_ISOLATED").is_none() {
         return;
     }
-    let area = env::current_dir().unwrap();
+    let area = env::current_dir().unwrap().canonicalize().unwrap();
     assert_eq!(area, Path::new(&env::var_os("FTM_ISOLATED").unwrap()));
     let user = area.join("临时 用户");
     assert_eq!(env::var_os("HOME").unwrap(), user);

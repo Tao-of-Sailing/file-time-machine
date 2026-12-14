@@ -58,7 +58,7 @@ fn sandbox() {
     };
     let root = Path::new(&root);
     let home = root.join("测试 用户");
-    assert_eq!(root, env::current_dir().unwrap());
+    assert_eq!(root, env::current_dir().unwrap().canonicalize().unwrap());
     assert_eq!(env::var_os("HOME").unwrap(), home);
     assert_eq!(
         env::var_os("LOCALAPPDATA").unwrap(),
