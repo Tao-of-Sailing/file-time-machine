@@ -1,4 +1,4 @@
-name: Test and build File Time Machine
+name: Test and build PageWake (file-time-machine)
 
 on:
   push:
@@ -33,9 +33,10 @@ jobs:
         with:
           node-version: "24"
           package-manager-cache: false
-      - name: Check public sources and interface language
+      - name: Check public sources, unbranded fork mode, and interface language
         run: |
           python scripts/verify.py
+          python tests/unbranded_fork.py
           python scripts/check_preview.py version
           node tests/i18n.cjs
           node tests/panel.cjs
@@ -170,6 +171,6 @@ jobs:
           options=()
           if [[ "$version" == *-preview.* ]]; then options+=(--prerelease); fi
           gh release create "$GITHUB_REF_NAME" --draft --verify-tag "${options[@]}" \
-            --title "File Time Machine $GITHUB_REF_NAME" \
-            --notes "Pending maintainer review. Apple Silicon Mac uses an ad hoc signature. Windows x64 is unsigned." \
+            --title "PageWake (文件时光机) $GITHUB_REF_NAME" \
+            --notes "Pending maintainer review. Apple Silicon Mac uses an ad hoc signature (not notarized). Windows x64 is unsigned." \
             "${files[@]}" "${files[@]/%/.sha256}"

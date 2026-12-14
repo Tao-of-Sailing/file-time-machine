@@ -1,0 +1,42 @@
+name: Platform Verification Report / 平台实测回执
+description: Share first-launch, WebView2, or dual-client verification results (sanitized)
+labels: ["verification"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for helping verify **PageWake (`文件时光机`)** on real devices! Please test only in a disposable folder (`demo.txt`: `09:25 -> 09:40`) and omit personal paths or private project data.
+  - type: dropdown
+    id: os
+    attributes:
+      label: Device OS
+      options:
+        - Windows 11 (x64)
+        - Windows 10 (x64)
+        - macOS (Apple Silicon)
+    validations:
+      required: true
+  - type: input
+    id: build
+    attributes:
+      label: Release Version & Checksum Verified?
+      placeholder: "e.g., v2.3.0-preview.1 · SHA-256 verified"
+    validations:
+      required: true
+  - type: checkboxes
+    id: checklist
+    attributes:
+      label: Steps Completed
+      options:
+        - label: Verified .zip.sha256 before opening
+        - label: Desktop window launched cleanly (WebView2 / WKWebView)
+        - label: Interface language matched OS or switched cleanly
+        - label: Connected at least one client and reviewed Hooks personally
+        - label: Completed 09:25 -> 09:40 task and saw Round 02 side-by-side diff
+        - label: Confirmed no-op chat turn did not add an extra round
+        - label: (Optional) Verified Codex <-> Antigravity Desktop shared history handoff
+  - type: textarea
+    id: notes
+    attributes:
+      label: Friction Points or Suggestions
+      placeholder: "Where did you pause or get stuck? (OS prompt / plugin setup / Hooks / first round / diff)"

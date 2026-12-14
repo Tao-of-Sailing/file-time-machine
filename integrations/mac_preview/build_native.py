@@ -34,6 +34,9 @@ def licenses(stage, registry, platform="M"):
     legal = stage/"第三方说明"
     legal.mkdir()
     source = ROOT/"third_party"
+    for doc in ("LICENSE", "NOTICE", "BRAND_POLICY.md", "ASSET_PROVENANCE.md", "THIRD_PARTY_NOTICES.md"):
+        shutil.copy2(ROOT/doc, legal)
+    shutil.copy2(source/"MPL-2.0-SOURCES.txt", legal)
     shutil.copy2(source/"Unicode-LICENSE.txt", legal)
     if platform == "W":
         shutil.copy2(source/"WebView2-LICENSE.txt", legal)

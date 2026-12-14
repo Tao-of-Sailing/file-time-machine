@@ -37,21 +37,22 @@ def runtime(executable, home):
                LOCALAPPDATA=str(support), CODEX_HOME=str(config), APPDATA=str(home))
     env.pop('FTM_WINDOW_ACK', None)
 
-    def run(*args, payload=b''):
-        return subprocess.run([executable, *args], cwd=project, env=env, input=payload,
+    def run(*args, payload=b'', extra_env=None):
+        run_env = env if not extra_env else {**env, **extra_env}
+        return subprocess.run([executable, *args], cwd=project, env=run_env, input=payload,
                               check=True, stdout=subprocess.PIPE, timeout=25).stdout
 
     require(run('--self-check').strip() == b'ftm-review ok', 'startup')
     require(b'snapshot' in run('--cli', '--help'), 'CLI dispatch')
 
-    def rpc(server, method, **params):
+    def rpc(server, method, extra_env=None, **params):
         req = dict(jsonrpc='2.0', method=method, id=1, params=params)
-        reply = json.loads(run(server, payload=(json.dumps(req)+'\n').encode()))['result']
+        reply = json.loads(run(server, payload=(json.dumps(req)+'\n').encode(), extra_env=extra_env))['result']
         require(not reply.get('isError'), method)
         return reply
 
-    def language(server, new=None):
-        result = rpc(server, 'tools/call', name='set_ui_language' if new else 'current_rounds',
+    def language(server, new=None, extra_env=None):
+        result = rpc(server, 'tools/call', extra_env=extra_env, name='set_ui_language' if new else 'current_rounds',
                      arguments={'language':new} if new else {})
         return json.loads(result['content'][0]['text'])['ui_language']
 
@@ -60,11 +61,12 @@ def runtime(executable, home):
         require(rpc(server, 'initialize')['serverInfo']['version'] == VERSION, 'MCP version')
         page = rpc(server, 'resources/read', uri='ui://file-time-machine/launcher.html')['contents'][0]['text']
         require(page == (ROOT/'integrations/file-time-machine/launcher.html').read_text(encoding='utf-8'), 'panel mismatch')
-        require(language(server) == 'zh-CN', 'expected Simplified Chinese')
-    require(language(cx, 'en') == language(ag) == 'en', 'Codex to Antigravity')
-    require(language(ag, 'zh-CN') == language(cx) == 'zh-CN', 'Antigravity to Codex')
+        require(language(server, extra_env={'LC_ALL': 'en_US.UTF-8', 'LANG': 'en_US.UTF-8'}) == 'en', 'expected OS English default')
+        require(language(server, extra_env={'LC_ALL': 'zh_CN.UTF-8', 'LANG': 'zh_CN.UTF-8'}) == 'zh-CN', 'expected OS Simplified Chinese default')
+    require(language(cx, 'en', extra_env={'LC_ALL': 'zh_CN.UTF-8'}) == language(ag, extra_env={'LC_ALL': 'zh_CN.UTF-8'}) == 'en', 'Codex to Antigravity')
+    require(language(ag, 'zh-CN', extra_env={'LC_ALL': 'en_US.UTF-8'}) == language(cx, extra_env={'LC_ALL': 'en_US.UTF-8'}) == 'zh-CN', 'Antigravity to Codex')
     require(not list(project.iterdir()) and not list(support.rglob('rounds.json')), 'unexpected recording')
-    print('PASS native startup, CLI, both MCP resources, language, no recording')
+    print('PASS native startup, CLI, both MCP resources, OS-default + shared language, no recording')
 
 
 def check_mac(archive):
@@ -86,7 +88,14 @@ def check_mac(archive):
         for plugin in ('plugin/.codex-plugin/plugin.json','antigravity/plugin.json'):
             require(json.loads(z.read(res+plugin))['version'] == VERSION, plugin)
         with ZipFile(BytesIO(z.read(res+'第三方说明.zip'))) as legal:
-            require(legal.testzip() is None and legal.namelist(), 'license bundle')
+            names = set(legal.namelist())
+            require(legal.testzip() is None and names, 'license bundle')
+            required_legal = {'LICENSE', 'NOTICE', 'BRAND_POLICY.md', 'ASSET_PROVENANCE.md',
+                              'THIRD_PARTY_NOTICES.md', 'MPL-2.0-SOURCES.txt', 'Unicode-LICENSE.txt',
+                              'option-ext-0.2.0/LICENSE.txt'}
+            require(required_legal.issubset(names), 'missing project or MPL legal notices in Mac ZIP')
+            require(sha256(legal.read('LICENSE')).hexdigest() == 'cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30',
+                    'non-standard Apache-2.0 LICENSE in Mac ZIP')
     with TemporaryDirectory() as tmp:
         stage = Path(tmp).resolve()
         subprocess.run(['ditto','-x','-k',archive,stage],check=True)
@@ -105,6 +114,8 @@ def check_windows(archive, stage):
     header, = struct.unpack_from('<I', data, 60)
     require(data[:2]==b'MZ' and data[header:header+6]==b'PE\0\0\x64\x86', 'Windows CPU')
     require(VERSION.encode('utf-16le') in data, 'Windows version')
+    for marker in (b'MPL-2.0-SOURCES.txt', b'BRAND_POLICY.md', b'THIRD_PARTY_NOTICES.md'):
+        require(marker in data, 'missing embedded legal notice ' + marker.decode())
     # The outer GUI launcher accepts no CLI arguments. Send only its verified
     # embedded runtime and loader to the native Windows test job.
     cache = Path(os.environ['CARGO_TARGET_DIR'])

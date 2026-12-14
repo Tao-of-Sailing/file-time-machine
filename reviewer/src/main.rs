@@ -80,7 +80,7 @@ async fn read_book(app: tauri::AppHandle, request: Value) -> Result<Value, Strin
             return Ok(json!({"data":code}));
         }
         if let Some(window) = app.get_webview_window("main") {
-            let _ = window.set_title(if en { "File Time Machine · Local Review" } else { "文件时光机 · 本地审阅" });
+            let _ = window.set_title(if en { "PageWake · Local Review" } else { "文件时光机 · 本地审阅" });
         }
         if let Some(menu) = app.menu() {
             for item in menu.items().unwrap_or_default() {
@@ -101,6 +101,14 @@ async fn read_book(app: tauri::AppHandle, request: Value) -> Result<Value, Strin
             }
         }
         return Ok(json!({"data":code}));
+    }
+    if request["op"] == "legal" {
+        return Ok(json!({"data": {
+            "notice": include_str!("../../NOTICE"),
+            "license": include_str!("../../LICENSE"),
+            "brand": include_str!("../../BRAND_POLICY.md"),
+            "mpl": include_str!("../../third_party/MPL-2.0-SOURCES.txt"),
+        }}));
     }
     if request["op"] == "fullscreen" {
         let window = app.get_webview_window("main").ok_or("审阅窗口已关闭")?;

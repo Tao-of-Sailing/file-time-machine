@@ -113,8 +113,15 @@ def test(base, binary):
             shutil.copy2(ROOT/'integrations/file-time-machine'/name, plugin/name)
 
     # No project identity, conversation, storage or model required.
+    # Verify fresh OS-locale auto-detection (en_US -> en, zh_CN -> zh-CN) before any saved preference.
     pref = support/'FileTimeMachinePlugin/ui-language.json'
-    with Panel(exe,env,plugin) as codex, Panel(exe,env,plugin,True) as ag:
+    with Panel(exe,env,plugin) as codex_en, Panel(exe,env,plugin,True) as ag_en:
+        codex_en.init()
+        ag_en.init()
+        assert codex_en.call(None)['ui_language'] == ag_en.call(None)['ui_language'] == 'en'
+        assert not pref.exists()
+    env_zh = dict(env, LANG='zh_CN.UTF-8', LC_ALL='zh_CN.UTF-8')
+    with Panel(exe,env_zh,plugin) as codex, Panel(exe,env_zh,plugin,True) as ag:
         codex.init()
         ag.init()
         assert codex.call(None)['ui_language'] == ag.call(None)['ui_language'] == 'zh-CN'

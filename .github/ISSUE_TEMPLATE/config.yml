@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: General Discussions & Feature Ideas (Tao-of-Sailing)
+    url: https://github.com/Tao-of-Sailing/Tao-of-Sailing/discussions
+    about: Ask general questions, share feedback, or join discussions across Tao-of-Sailing repositories.
+  - name: Security Vulnerability (Private Report)
+    url: https://github.com/Tao-of-Sailing/file-time-machine/security/advisories/new
+    about: Report a security vulnerability privately via GitHub Private Vulnerability Reporting.

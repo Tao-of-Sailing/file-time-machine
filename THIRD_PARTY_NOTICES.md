@@ -1,6 +1,18 @@
 # 第三方依赖与许可原文索引
 
-本仓库原创代码、插件模板、测试、文档及书页水彩鲸尾图采用 **Apache License 2.0**（见 [LICENSE](LICENSE) 与 [NOTICE](NOTICE)，`Copyright 2026 Tao-of-Sailing (航道 Tao.S)`）；`航道 Tao.S` / `Tao.S` 品牌标识、内嵌签章、含签章图标与横幅保留版权（见 [NOTICE.md](NOTICE.md)）。本表对应 2.2.0-preview.4 交付源码的两种目标构建，记录第三方组件与横幅/篆印开源字体的核验范围，不改变其原有许可。原作者、年份和版权范围以链接指向的原始声明为准，未改变任何第三方许可原文。
+本仓库原创代码、插件模板、测试、文档、书页水彩鲸尾图及中性占位图标（`third_party/unbranded/`）采用 **Apache License 2.0**（见 [LICENSE](LICENSE) 与 [NOTICE](NOTICE)，`Copyright 2026 Tao-of-Sailing (航道 Tao.S)`）；`航道 Tao.S` / `Tao.S` 品牌标识、内嵌签章、含签章图标与横幅保留版权（见 [BRAND_POLICY.md](BRAND_POLICY.md)）。本表对应 **PageWake（文件时光机）`2.3.0-preview.1`** 交付源码的两种目标构建，记录第三方组件、MPL-2.0 源码获取位置与横幅/篆印开源字体的核验范围，不改变其原有许可。原作者、年份和版权范围以链接指向的原始声明为准，未改变任何第三方许可原文。
+
+## MPL-2.0 依赖源码获取与边界（5 项上游未修改依赖）
+
+依据 `cargo tree --locked --offline --manifest-path reviewer/Cargo.toml --target <aarch64-apple-darwin|x86_64-pc-windows-gnullvm> -e normal,no-proc-macro` 独立核验，262 项锁文件依赖中包含 5 个 **MPL-2.0** 上游 crate（均**未经本项目修改**，完整纯文本清单同步打包至二进制发布的 `第三方说明.zip/MPL-2.0-SOURCES.txt` 与 [third_party/MPL-2.0-SOURCES.txt](third_party/MPL-2.0-SOURCES.txt)）：
+
+| Crate | 版本 | 目标 | 依赖阶段与路径 | 上游未修改源码归档与 `Cargo.lock` SHA-256 |
+| --- | --- | --- | --- | --- |
+| [option-ext](https://crates.io/crates/option-ext/0.2.0) | 0.2.0 | MW | **运行期链接**（`ftm-review → tauri/wry → dirs → dirs-sys → option-ext`） | [option-ext-0.2.0.crate](https://static.crates.io/crates/option-ext/option-ext-0.2.0.crate) · `04744f49eae99ab78e0d5c0b603ab218f515ea8cfe5a456d7629ad883a3b6e7d` |
+| [selectors](https://crates.io/crates/selectors/0.41.0) | 0.41.0 | MW | 编译期 proc-macro（`tauri-macros → tauri-codegen → tauri-utils → dom_query`） | [selectors-0.41.0.crate](https://static.crates.io/crates/selectors/selectors-0.41.0.crate) · `8322aebea94a6cc288ff884e8a49bdbceef60206c400c6c46d22e62fc4fd91a6` |
+| [cssparser](https://crates.io/crates/cssparser/0.38.0) | 0.38.0 | MW | 编译期 proc-macro（同上） | [cssparser-0.38.0.crate](https://static.crates.io/crates/cssparser/cssparser-0.38.0.crate) · `11119743ad110e8c1bdccd930d7f5c30c99e5fc76a7b63ec9807e84eef0c5f59` |
+| [cssparser-macros](https://crates.io/crates/cssparser-macros/0.7.1) | 0.7.1 | MW | 编译期 proc-macro（同上） | [cssparser-macros-0.7.1.crate](https://static.crates.io/crates/cssparser-macros/cssparser-macros-0.7.1.crate) · `d045de693cb712d0b22c6a64be5b953f67b3ce00ab5ad3dd5d8b441886ab8e1a` |
+| [dtoa-short](https://crates.io/crates/dtoa-short/0.3.5) | 0.3.5 | MW | 编译期 proc-macro（同上） | [dtoa-short-0.3.5.crate](https://static.crates.io/crates/dtoa-short/dtoa-short-0.3.5.crate) · `cd1511a7b6a56299bd043a9c167a6d2bfb37bf84a6dfceaba651168adfb43c87` |
 
 ## 随产品使用的其他组件
 
@@ -285,9 +297,9 @@
 
 ## 文档横幅与品牌落款开源字体（SIL OFL 1.1）
 
-应用安装包与前端页面不随附任何第三方字体文件（界面通过 CSS 使用系统字体）。README 顶部亮/暗横幅、社交预览图与底部统一品牌落款（托管于 `Tao-of-Sailing/Tao-of-Sailing`）渲染或引用以下开源字体，均遵循 **SIL Open Font License 1.1 (OFL-1.1)**：
+应用安装包、公开源码仓库与前端页面**均不分发任何第三方字体软件文件**（界面仅通过 CSS 使用设备本地系统字体）。README 顶部亮/暗横幅、Hero 主视觉图、社交预览图与底部统一品牌落款（托管于 `Tao-of-Sailing/Tao-of-Sailing`）在图形渲染或静态路径矢量化过程中使用了以下开源字体；按 SIL OFL 1.1 与 OFL FAQ 1.1 区分“字体软件文件”与“渲染图形输出”，此处一并保留完整的上游开源字体致谢（全部遵循 **SIL Open Font License 1.1**）：
 
-- **Kaiyuan Small Seal Font（开元小篆）**：[frankslin/kaiyuan-small-seal-font](https://github.com/frankslin/kaiyuan-small-seal-font)（公版底本：清同治十二年陈昌治刻本《说文解字》，1873；取 `U+3E897`「𣃚」与 `U+3D55D`「道」静态矢量化嵌入 `Z1` 篆印）
+- **Kaiyuan Small Seal Font（开元小篆）**：[frankslin/kaiyuan-small-seal-font](https://github.com/frankslin/kaiyuan-small-seal-font)（公版底本：清同治十二年陈昌治刻本《说文解字》，1873；仅取 `U+3E897`「𣃚」与 `U+3D55D`「道」静态矢量化嵌入 `Z1` 篆印，未随仓分发字体文件）
 - **LXGW WenKai（霞鹜文楷）**：[lxgw/LxgwWenKai](https://github.com/lxgw/LxgwWenKai)（SIL OFL 1.1）
 - **Source Sans 3**：[adobe-fonts/source-sans](https://github.com/adobe-fonts/source-sans)（SIL OFL 1.1）
 - **Noto Sans SC**：[notofonts/noto-cjk](https://github.com/notofonts/noto-cjk)（SIL OFL 1.1）

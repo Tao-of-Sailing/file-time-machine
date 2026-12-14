@@ -153,10 +153,36 @@ document.addEventListener('click',e=>{
   const button=e.target.closest('button[data-brand]')
   if(button)window.__TAURI__.core.invoke('open_brand',{target:button.dataset.brand}).catch(warn)
 })
-$('more').onclick=()=>{
-  modal(`<h2>${tr('本机记录与关于')}</h2><p>${tr('源工程只读。说明草稿仅留在当前窗口。')}</p><p>${tr('文件时光机')} 2.3.0-preview.1 · Apache-2.0 · ${tr('品牌标识与签章保留版权')}</p><button class="primary" id="openHistory">${tr('打开已有记录…')}</button>`+brandLinks())
-  $('openHistory').onclick=()=>{$('dialog').close();openHistory()}
+async function openLegal() {
+  try {
+    const docs = await call('legal')
+    const tabs = [
+      ['notice', tr('归属声明')],
+      ['license', tr('Apache-2.0 许可')],
+      ['brand', tr('品牌政策')],
+      ['mpl', tr('MPL-2.0 源码')]
+    ]
+    const show = key => {
+      modal(`<h2>${tr('项目许可与声明')}</h2>
+        <div class="legal-tabs" role="tablist">${tabs.map(([k, label]) =>
+          `<button role="tab" data-legal="${k}" aria-selected="${k===key}">${esc(label)}</button>`).join('')}</div>
+        <pre class="legal-text">${esc(docs[key] || '')}</pre>
+        <p class="legal-note">${tr('完整第三方许可原文随安装包内置于 第三方说明.zip，并在仓库 THIRD_PARTY_NOTICES.md 中逐项索引。')}</p>
+        <div class="about-actions"><button id="backAbout">${tr('返回关于')}</button></div>`)
+      for (const btn of $('dialogBody').querySelectorAll('button[data-legal]')) {
+        btn.onclick = () => show(btn.dataset.legal)
+      }
+      $('backAbout').onclick = () => openAbout()
+    }
+    show('notice')
+  } catch (e) { warn(e) }
 }
+function openAbout() {
+  modal(`<h2>${tr('本机记录与关于')}</h2><p>${tr('源工程只读。说明草稿仅留在当前窗口。')}</p><p>${tr('文件时光机')} 2.3.0-preview.1 · Apache-2.0 · ${tr('品牌标识与签章保留版权')}</p><div class="about-actions"><button class="primary" id="openHistory">${tr('打开已有记录…')}</button><button id="openLegal">${tr('许可与说明')}</button></div>`+brandLinks())
+  $('openHistory').onclick=()=>{$('dialog').close();openHistory()}
+  $('openLegal').onclick=()=>openLegal()
+}
+$('more').onclick=openAbout
 $('traceTab').onclick=tracePage
 $('compareTab').onclick=()=>book&&(selectionChanged&&!$('diff').disabled ? openDiff() : showCompare())
 window.addEventListener('DOMContentLoaded',async()=>{

@@ -37,7 +37,7 @@ fn launch()->io::Result<()> {
 fn main(){
     if let Err(error)=launch(){
         let wide=|s:&str|OsStr::new(s).encode_wide().chain(Some(0)).collect::<Vec<u16>>();
-        unsafe{MessageBoxW(0,wide(&error.to_string()).as_ptr(),wide("文件时光机 · File Time Machine").as_ptr(),0x10);}
+        unsafe{MessageBoxW(0,wide(&error.to_string()).as_ptr(),wide("文件时光机 · PageWake").as_ptr(),0x10);}
         std::process::exit(1);
     }
 }

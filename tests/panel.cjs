@@ -1044,7 +1044,7 @@ test('未取得工程也可切换界面，等待页不发消息，目录迟到�
   const {elements:e, calls, data} = p;
   await e.language.onclick();
   assert.equal(p.document.documentElement.lang, 'en');
-  assert.equal(e.project.textContent, 'File Time Machine');
+  assert.equal(e.project.textContent, 'PageWake');
   assert.match(e.waiting.textContent, /Start a chat/);
   assert.deepEqual(calls.filter(c=>c.name!=='current_rounds'), [{name:'set_ui_language',arguments:{language:'en'}}]);
   assert.ok(e.recording.hidden && !e['browse-history'].hidden);

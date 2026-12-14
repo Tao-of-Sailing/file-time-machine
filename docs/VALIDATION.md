@@ -47,10 +47,39 @@
 
 ---
 
-## 三、待验证项（诚实边界）
+## 三、`2.3.0-preview.1` 双语、合规与国际首屏升级实测（2026-12-14 · `feat/2.3-bilingual-compliance` 候选分支）
 
-1. **全新账户端到端安装与卸载实测：** 在干净 macOS 与 Windows 实机账户上，直接从 GitHub Release 下载上述 ZIP，完整复验首次解压、Gatekeeper / SmartScreen 安全确认、双端插件接入、Hooks 审核、离线重开、升级与卸载保留历史。
-2. **双正式桌面客户端真实接力：** 在同一临时工程目录中用正式版 Codex 与正式版 Antigravity Desktop 交替修改同一文件，核验每轮仅记一次、前序与来源准确、首条消息前无身份等待以及单聊暂停恢复。
-3. **Windows 实机与原生构建：** 早期预览版虽经伙伴在 Windows 实机测试通过，但本轮公开的 `v2.2.0-preview.4` Windows ZIP、PowerShell 原生构建、真实 WebView2 渲染与高 DPI 缩放仍待 Windows 实机复验。
-4. **分发签名与公证：** macOS 当前为本地 `ad-hoc` 签名，Windows 当前未做 Authenticode 签名；正式版分发签名与 Apple 公证尚未配置。
-5. **其他平台与极限规模：** 未验证 Linux、Intel macOS（`x86_64`）或超大规模工程性能表现。
+### 1. 相对 `v2.2.0-preview.4` 的主要变更
+- 合并 Codex 独立交付的 `2.3.0-preview.1` 双语架构（`codex/i18n-2.3` @ `4c2da18`）与 GitHub Actions 自动测试、双平台打包与草稿发布保护工作流（`.github/workflows/preview.yml`、`docs/BUILDING.md`）。
+- **开源合规与商标边界（P0）：** 逐字节恢复 ASF 官方 Apache-2.0 `LICENSE`（SHA-256 `cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30`）并在 `scripts/verify.py` 锁定；将原 `NOTICE` / `NOTICE.md` 拆分为精简 `NOTICE` 与独立 `BRAND_POLICY.md`；英文公开显示名去风险切换为 **`PageWake`**（中文保留「文件时光机」，仓库名、插件 ID 与历史目录兼容不变）；新增 `third_party/MPL-2.0-SOURCES.txt`、`SECURITY.md`、`CONTRIBUTING.md`、脱敏 Issue 模板、`third_party/unbranded/` Apache-2.0 中性图标与 `scripts/verify.py --unbranded` / `tests/unbranded_fork.py` 无品牌分叉校验；在双平台 `第三方说明.zip` 完整打入项目级许可与 MPL-2.0 源码清单，并在桌面「关于」弹窗新增离线「许可与说明 / Licenses & notices」阅读器。
+- **国际化与真实双语首屏（P1）：** 首次无偏好时按操作系统语言自动选择默认界面（中文系统默认简体中文，非中文系统默认 English；已保存偏好优先于系统默认）；使用隔离账户实测并重截纯英文合成样本（`coastal-notes` / `observations/december.md` `09:25 → 09:40` / `charts/tide.png`）与中文样本的真实 `2.3.0-preview.1` WKWebView 画面、中英配对 Hero、3 镜短动图（`467 KB` / `479 KB`，全帧抽图目检）与「英文界面保留中文原文」保真证明图（`en-preserves-zh.png`）；按痛点问句直切结构重写中英文 README 首屏、60 秒快速上手、五步排错与隐私数据流说明。
+
+### 2. 本轮实测结果（严格区分五类证据）
+
+| 验证类别 | 命令与实测结果 |
+| --- | --- |
+| **离线源码、许可与无品牌分叉** | `python3 -B scripts/verify.py`：**PASS**（148 文件、官方逐字 Apache-2.0 `LICENSE`、2 插件、7 Hook 事件、262 依赖摘要）；`python3 -B tests/unbranded_fork.py`：**PASS**（验证官方校验拒绝替换后资产、无品牌 `--unbranded` 模式全通）；`node tests/i18n.cjs`（4/4 **PASS**）；`node tests/panel.cjs`（34/34 **PASS**）；`agy plugin validate --strict`（`findings: []`）；`audit_repo.py`（0 warnings、0 errors）；去 AI 腔与隐私扫描 0 命中。 |
+| **Rust 核心与安装逻辑测试** | `cargo test --locked --offline --manifest-path reader/Cargo.toml`：**PASS**（含新增 `parse_locale` 系统语言解析单测）；`cargo test --locked --offline --manifest-path reviewer/Cargo.toml`：**PASS**（8 passed、0 failed、2 ignored）。 |
+| **原生 macOS WKWebView 与双语实窗** | 隔离账户实跑 `2.3.0-preview.1` WKWebView：验证 `LC_ALL=en_US.UTF-8` 默认启动英文 `PageWake`、`LC_ALL=zh_CN.UTF-8` 默认启动中文「文件时光机」、桌面「关于 → Licenses & notices」离线弹窗、英文界面打开中文工程原文零改动，以及 350px 亮/暗时间线与 512px 文件地图（14 组实窗图全部 `CAPTURE_PASS`）。 |
+| **双端合成协议与上下文隔离** | `tests/antigravity_desktop.py`：**PASS**；`tests/panel_context.py`：**PASS**（覆盖 `en_US.UTF-8 → en`、`zh_CN.UTF-8 → zh-CN` 首次系统语言跟随、偏好覆盖、符号链接拒绝、多根与迟到目录保护）。 |
+| **双平台单入口打包与包内许可** | 隔离临时副本运行 `scripts/package.py mac/windows --fetch-notices` 与 `scripts/check_preview.py mac/windows`：**PASS**（macOS `arm64` 验证 `codesign`、`lipo`、OS 语言双测、包内 `LICENSE` 官方 SHA-256 及全部项目/MPL 许可；Windows `x64` 验证 GUI PE、10 档 ICO、`WebView2Loader.dll` SHA-256 及内嵌项目/MPL 许可；`shasum -a 256 --check` 双方 **OK**）。 |
+
+### 3. 本地候选取证产物摘要（`2.3.0-preview.1` 隔离构建，待 CI 实跑与创始人审定后发布）
+
+| 本地候选归档（ASCII 命名，包内单入口） | 大小 | SHA-256 |
+| --- | --- | --- |
+| `file-time-machine-2.3.0-preview.1-macos-arm64-adhoc.zip`（内含 `文件时光机.app`） | `9,362,502` bytes | `a8014055b8a923ce85a56950460dfd08e8cdb61b9998e389c50f664b8b504fe5` |
+| `file-time-machine-2.3.0-preview.1-windows-x64-unsigned.zip`（内含 `文件时光机.exe`） | `8,277,552` bytes | `64efd823ccf8c98a62ca244c7ceb0102d32f7f2e96e5832f53829a030613f2c0` |
+
+*(注：GitHub Actions 每次构建的 ZIP 因时间戳等差异可能产生不同散列，正式发布以最终发布页面公布的 `.zip.sha256` 为准。)*
+
+---
+
+## 四、待验证项（诚实边界）
+
+1. **全新账户端到端安装与卸载实测：** 在干净 macOS 与 Windows 实机账户上，直接从 GitHub Release 下载最终 ZIP，完整复验首次解压、Gatekeeper / SmartScreen 安全确认、双端插件接入、Hooks 审核、离线重开、升级与卸载保留历史。
+2. **双正式桌面客户端真实接力：** 在同一临时工程目录中用正式版 Codex 与正式版 Antigravity Desktop 交替修改同一文件（`09:25 → 09:40 → 09:50 → 10:00`），核验每轮仅记一次、前序与来源准确、首条消息前无身份等待以及单聊暂停恢复。
+3. **Windows 实机图形界面与原生构建：** GitHub Actions `windows-2025` 可验证内嵌 `ftm-review.exe` 的 CLI 与双 MCP 协议，但干净 Windows 10/11 实机的真实 WebView2 窗口渲染、SmartScreen 首次打开、PowerShell 原生构建与高 DPI 缩放仍待实机复验。
+4. **亮屏复验未改首帧回执的 Mac 正式包：** 需在亮屏交互会话中直接双击打开最终打包的 `文件时光机.app` 验证首帧回执与窗口响应。
+5. **分发签名与公证：** macOS 当前为本地 `ad-hoc` 签名，Windows 当前未做 Authenticode 签名；正式版分发签名与 Apple 公证尚未配置。
+6. **其他平台与极限规模：** 未验证 Linux、Intel macOS（`x86_64`）或超大规模工程性能表现。

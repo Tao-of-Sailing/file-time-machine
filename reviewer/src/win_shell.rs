@@ -262,11 +262,11 @@ pub(super) fn dispatch()->Option<i32>{
                 let en=ftm_reader::storage::language::current()=="en";
                 let detail=error.to_string();
                 let message=match (en,detail.as_str()){
-                    (true,"请从 Windows 已安装的应用中卸载。")=>"Uninstall File Time Machine from Installed apps in Windows Settings.",
+                    (true,"请从 Windows 已安装的应用中卸载。")=>"Uninstall PageWake (文件时光机) from Installed apps in Windows Settings.",
                     (true,INVALID)=>"Unable to verify the installation folder. Check its permissions and links.",
                     _=>&detail,
                 };
-                rfd::MessageDialog::new().set_title(if en {"File Time Machine · Uninstall incomplete"} else {"文件时光机 · 未完成卸载"})
+                rfd::MessageDialog::new().set_title(if en {"PageWake · Uninstall incomplete"} else {"文件时光机 · 未完成卸载"})
                     .set_description(message).show();
                 return Some(1)
             }

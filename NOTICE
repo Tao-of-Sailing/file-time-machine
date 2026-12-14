@@ -1,48 +1,18 @@
-File Time Machine (文件时光机)
+PageWake (文件时光机)
+Repository: https://github.com/Tao-of-Sailing/file-time-machine
 Copyright 2026 Tao-of-Sailing (航道 Tao.S)
 
-1. Apache-2.0 Scope (Original Code, Plugins, Tests & Documentation)
-This repository contains original Rust core and CLI sources (reader/),
-Tauri desktop reviewer sources and web UI (reviewer/), Codex and
-Antigravity Desktop plugin templates and packaging/verification scripts
-(integrations/, scripts/, tests/), documentation, and the decorative
-watercolor whale-tail illustration (reviewer/web/whale.png), authored
-for Tao-of-Sailing (航道 Tao.S) and licensed under the Apache License,
-Version 2.0 (see LICENSE).
+This product includes original source code, plugin templates, tests,
+documentation, the decorative watercolor whale-tail illustration
+(reviewer/web/whale.png), and the neutral unbranded placeholder icons
+(third_party/unbranded/) licensed under the Apache License, Version 2.0
+(see LICENSE).
 
-2. Brand Marks, Signatures & Branded Icons (Copyright Retained + Brand Policy)
-Consistent with Section 6 of the Apache License, Version 2.0, no trademark
-or brand-impersonation rights are granted in the trade names, seals, or
-brand marks of Tao-of-Sailing (航道 Tao.S), including:
-- "航道 Tao.S" / "Tao.S" names, the L1 twin-sail mark, and the Z1 Shuowen
-  Xiaozhuan seal;
-- reviewer/web/signature-primary.svg and the light/dark inline signature
-  SVGs embedded in integrations/file-time-machine/launcher.html;
-- the branded application icons carrying the Tao.S + Z1 signature mark
-  (reviewer/icons/icon.{png,icns,ico} and integrations/antigravity/assets/icon.png);
-- repository header banners hosted in Tao-of-Sailing/Tao-of-Sailing.
+Consistent with Section 6 of the Apache License, Version 2.0, the license
+does not grant trademark rights in the names, marks, seals, or branded
+icons of Tao-of-Sailing (航道 Tao.S). See BRAND_POLICY.md for the separate
+trademark policy and graphic asset copyright notice.
 
-All rights in these brand marks and signatures remain reserved by
-Tao-of-Sailing (航道 Tao.S).
-
-Permitted nominal & build uses (without implying official endorsement):
-- Compiling official unmodified source code and packaging/mirroring
-  unmodified official File Time Machine releases with these included files.
-- Displaying screenshots or recordings of the application in reviews,
-  tutorials, or documentation.
-- Modified forks or derivative applications distributed externally must
-  remove or replace the product names ("文件时光机" / "File Time Machine"),
-  signature SVGs, seals, and branded icon files so they are not mistaken
-  for official Tao-of-Sailing releases.
-
-3. Third-Party Components, Fonts & Distribution Notices
-This repository's LICENSE covers original repository files only and grants
-no additional rights in third-party components. See THIRD_PARTY_NOTICES.md,
-third_party/, and ASSET_PROVENANCE.md for:
-- 262 target-verified Rust crates (including 5 MPL-2.0 crates whose
-  upstream license texts are verified and bundled in binary releases);
-- Unicode Case Folding data (Unicode License v3) and Microsoft Edge
-  WebView2 Loader x64 (bundled in Windows releases only under Microsoft's
-  distribution terms);
-- SIL Open Font License 1.1 attributions for open-source typefaces used
-  in repository banners and seal outlines.
+Third-party components, open-source font attributions, and MPL-2.0 source
+availability details are listed in THIRD_PARTY_NOTICES.md,
+third_party/MPL-2.0-SOURCES.txt, and ASSET_PROVENANCE.md.

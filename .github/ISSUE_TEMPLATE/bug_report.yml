@@ -1,0 +1,61 @@
+name: Bug Report / 问题反馈
+description: Report a reproducible bug using a sanitized synthetic test folder
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Privacy reminder:** Never attach real local history folders (`FileTimeMachineRecords`), unredacted local paths containing usernames, or private project files/chat transcripts. Use a disposable synthetic folder (e.g., `demo.txt` with `09:25 -> 09:40`).
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Operating System & Architecture
+      options:
+        - macOS (Apple Silicon / arm64)
+        - Windows 11 / 10 (x64)
+        - Other (specify below)
+    validations:
+      required: true
+  - type: dropdown
+    id: client
+    attributes:
+      label: Host Client(s) Used
+      options:
+        - Standalone desktop app only
+        - Codex only
+        - Antigravity Desktop only
+        - Both Codex and Antigravity Desktop
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version & Interface Language
+      placeholder: "e.g., v2.3.0-preview.1 · English / 简体中文"
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Sanitized Reproduction Steps
+      description: Describe the exact steps using a disposable synthetic folder.
+      placeholder: |
+        1. Created disposable folder with demo.txt (`09:25`).
+        2. Enabled recording -> Round 01 created.
+        3. Asked AI to change `09:25` to `09:40`.
+        4. Observed ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected vs. Actual Behavior
+    validations:
+      required: true
+  - type: checkboxes
+    id: hygiene
+    attributes:
+      label: Privacy Check
+      options:
+        - label: I confirmed no real local history archives, usernames, emails, or private files are attached.
+          required: true

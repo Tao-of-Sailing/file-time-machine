@@ -1,4 +1,4 @@
-# Build and review File Time Machine
+# Build and review PageWake (`文件时光机`)
 
 [English overview](../README.md) · [中文说明](../README.zh-CN.md) · [Workflow](../.github/workflows/preview.yml)
 
@@ -7,7 +7,7 @@
 | Event | Result |
 | --- | --- |
 | Push to a branch or open a pull request | Source, localization, panel and Rust tests on Apple Silicon and Windows x64. The Mac job also tests the installer logic. |
-| Select **Actions → Test and build File Time Machine → Run workflow** | Tests, both distribution ZIPs, SHA-256 files and a Windows runtime check. This action never creates a release. The workflow must be present on the default branch for this menu to appear. |
+| Select **Actions → Test and build PageWake (file-time-machine) → Run workflow** | Tests, both distribution ZIPs, SHA-256 files and a Windows runtime check. This action never creates a release. The workflow must be present on the default branch for this menu to appear. |
 | Push a new version tag that matches the plugin manifest | Tests and packages. Only the product repository may create a draft. A preview tag also marks the draft as a pre-release. |
 | Maintainer reviews the draft | The maintainer decides whether to publish it. No job publishes a draft or replaces an existing release. |
 
@@ -30,6 +30,7 @@ Use a disposable checkout. Python 3.13, Node 24 and Rust 1.100.1 are the workflo
 
 ```bash
 python3 -B scripts/verify.py
+python3 -B tests/unbranded_fork.py
 python3 -B scripts/check_preview.py version
 node tests/i18n.cjs
 node tests/panel.cjs
@@ -49,7 +50,7 @@ The checks require a fresh output folder. They verify the ZIP structure, version
 
 ## Check both interface languages
 
-1. Use an empty test profile. The default is 简体中文. Choose **English** above the whale, or use the globe in the footer of either chat panel.
+1. Use an empty test profile. On first launch without a saved preference, PageWake follows the OS language (Chinese OS → `简体中文`, non-Chinese OS → `English`). Choose **English** or **简体中文** above the whale, or use the globe in the footer of either chat panel; your choice is saved locally and overrides the OS default.
 2. Return to the other open window. It follows the local preference on focus or refresh. Settings belong to the local user. They are independent of the workspace and chat.
 3. Use a Chinese task while the interface is in English. Verify that the title and file contents stay Chinese. Repeat with an English task in the Chinese interface. Check a manually renamed title, a diff and the image slider. Switching language must leave all recorded bytes and round counts unchanged.
 4. Check the minimum window, a narrow panel, light and dark modes, full-screen reading and the uninstall confirmation. Always cancel destructive actions outside an isolated profile.

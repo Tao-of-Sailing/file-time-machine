@@ -138,7 +138,7 @@ async fn capture(window: tauri::WebviewWindow, name: String) -> Result<(), Strin
         let mut count = 0;
         let en = lang == "en";
         let title = window.title().map_err(|e|e.to_string())?;
-        if !title.starts_with(if en { "File Time Machine" } else { "文件时光机" }) {
+        if !title.starts_with(if en { "PageWake" } else { "文件时光机" }) {
             return Err(format!("Wrong title: {title}"));
         }
         for item in window.app_handle().menu().unwrap().items().unwrap(){
@@ -264,7 +264,7 @@ def run(binary,output,which,archive):
         (home/'.codex').mkdir()
         (home/'.qa-fixture').touch()
         env={'HOME':str(home),'CODEX_HOME':str(home/'.codex'),'TMPDIR':str(home/'tmp')+'/',
-             'LANG':'en_US.UTF-8','PATH':'/usr/bin:/bin:/usr/sbin:/sbin','FTM_SHOTS':str(area)}
+             'LANG':'zh_CN.UTF-8','LC_ALL':'zh_CN.UTF-8','PATH':'/usr/bin:/bin:/usr/sbin:/sbin','FTM_SHOTS':str(area)}
         if 'first' in which:
             assert which==['first'], 'Use a separate empty profile for the first launch'
             store,selected=home/'empty',''

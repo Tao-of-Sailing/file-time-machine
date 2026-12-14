@@ -86,6 +86,11 @@ def make(native, registry, output):
             for path in sorted(legal.rglob("*")):
                 if path.is_file():
                     z.writestr(path.relative_to(legal).as_posix(),path.read_bytes())
+        with ZipFile(notices) as z:
+            required = {"LICENSE", "NOTICE", "BRAND_POLICY.md", "ASSET_PROVENANCE.md",
+                        "THIRD_PARTY_NOTICES.md", "MPL-2.0-SOURCES.txt", "Unicode-LICENSE.txt", "WebView2-LICENSE.txt"}
+            if not required.issubset(set(z.namelist())):
+                raise ValueError("Windows 许可包缺少项目级许可或 MPL 清单")
         exe=stage/APP
         subprocess.run(["rustc","--edition","2021","--target","x86_64-pc-windows-gnullvm",
             "-C","opt-level=s","-C","strip=symbols","-C","linker=x86_64-w64-mingw32-clang",
