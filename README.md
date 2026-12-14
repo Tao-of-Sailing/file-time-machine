@@ -232,6 +232,7 @@ file-time-machine/
 - **Security vulnerabilities (private intake):** Use GitHub Private Vulnerability Reporting per [**`SECURITY.md`**](SECURITY.md).
 - **Contributions & unbranded forks:** Read [**`CONTRIBUTING.md`**](CONTRIBUTING.md).
 - **General discussion:** Join [**`Tao-of-Sailing` Discussions**](https://github.com/Tao-of-Sailing/Tao-of-Sailing/discussions).
+- **Collaboration credits:** Maintained by [**Tao-of-Sailing**](https://github.com/Tao-of-Sailing) together with **OpenAI Codex** ([`@codex`](https://github.com/codex)) and **Google Antigravity** (credited in GitHub Contributors via [`@gemini-code-assist`](https://github.com/gemini-code-assist)).
 
 ---
 

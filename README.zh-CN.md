@@ -232,6 +232,7 @@ file-time-machine/
 - **安全漏洞私密上报：** 请按 [**`SECURITY.md`**](SECURITY.md) 使用 GitHub Private Vulnerability Reporting。
 - **参与贡献与无品牌分叉：** 请先阅读 [**`CONTRIBUTING.md`**](CONTRIBUTING.md)。
 - **思路探讨与开放交流：** 欢迎移步 [**`Tao-of-Sailing` Discussions**](https://github.com/Tao-of-Sailing/Tao-of-Sailing/discussions)。
+- **协作署名：** 由维护者 [**Tao-of-Sailing**](https://github.com/Tao-of-Sailing) 与 **OpenAI Codex**（[`@codex`](https://github.com/codex)）及 **Google Antigravity**（GitHub Contributors 侧栏通过官方 [`@gemini-code-assist`](https://github.com/gemini-code-assist) 关联）协同开发与打磨。
 
 ---
 

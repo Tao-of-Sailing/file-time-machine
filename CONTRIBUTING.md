@@ -43,3 +43,9 @@ To build and verify a modified public fork with neutral branding:
 - **Bug reports & platform test reports:** Open an Issue using the provided templates (keep all paths and fixtures sanitized).
 - **General ideas & cross-project discussions:** Join [Tao-of-Sailing Discussions](https://github.com/Tao-of-Sailing/Tao-of-Sailing/discussions).
 - **Security vulnerabilities:** Follow [SECURITY.md](SECURITY.md) and use GitHub Private Vulnerability Reporting.
+
+## Collaboration Credits
+
+- **Maintainer:** [Tao-of-Sailing](https://github.com/Tao-of-Sailing)
+- **Engineering & packaging collaboration:** OpenAI Codex ([`@codex`](https://github.com/codex))
+- **Open-source compliance, visual verification & release collaboration:** Google Antigravity (credited in GitHub's Contributors list via [`@gemini-code-assist`](https://github.com/gemini-code-assist))
